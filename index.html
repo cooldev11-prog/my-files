@@ -259,7 +259,7 @@ function applyRemote(s){if(!s)return;let prevState=state,oldScore=score.slice();
 function guestTick(dt){skillCD=Math.max(0,skillCD-dt);skillT=Math.max(0,skillT-dt);if(skillNotice>0){skillNotice-=dt;if(skillNotice<=0&&state==='play')$('message').textContent='';}if(charging)charge=Math.min(1,charge+dt/1.15);
  if(!remoteTarget)return;let s=remoteTarget,f=1-Math.exp(-18*dt);
  for(let [p,q] of [[me,s.me],[cpu,s.cpu],...keepers.map((k,i)=>[k,s.keepers[i]])]){
-  p.p=mix(p.p,q.p,f);p.dir=norm(mix(p.dir,q.dir,f));for(let k of ['phase','run','tilt','roll','kick'])p[k]=q[k]??0;}
+  p.p=mix(p.p,q.p,f);p.dir=norm(mix(p.dir,q.dir,f));for(let k of ['phase','run','tilt','roll','kick','flop','crouch'])p[k]=q[k]??0;}
  ball.p=mix(ball.p,s.ball.p,f);ball.v=s.ball.v.slice();ball.spin=s.ball.spin;
 }
 async function networkLoop(){if(!online.role||netBusy)return;let session=online,epoch=netEpoch;netBusy=true;
@@ -391,21 +391,40 @@ function shoot(p,id,power,aim=null){let dir=aim?norm([aim[0],0,aim[2]]):shotDire
 function acquire(id){let prev=owner;owner=id;lock=0;ball.v=[0,0,0];if(id===1)cpu.kick=0;if(id===0&&prev!==0)sound('touch')}
 function celebrate(id){sound('goal');owner=-1;score[id]++;state='goal';timer=.35;
  let scorer=id===0?me:cpu,side=scorer.p[0]<0?-1:1,end=id===0?1:-1;
- let corner=[side*(FW-1.6),0,end*(FZ-1.6)];
+ let corner=[side*(FW-3.8),0,end*(FZ-3.8)];
  celebration={id,side,end,corner,elapsed:0,runTime:horiz(scorer.p,corner)/11};replayFrames=historyFrames.slice();replayTime=0;
  if(id===localTeam()){profile.goals++;saveProfile();}charging=false;charge=0;$('message').textContent=id===0?'BLUE GOAL!':'RED GOAL!';
  for(let i=0;i<100;i++)particles.push({p:[ball.p[0],1,ball.p[2]],v:[(Math.random()-.5)*12,Math.random()*12+3,(Math.random()-.5)*12],life:1+Math.random(),c:[colors.gold,colors.blue,colors.red,colors.white][i%4]});updateHUD()}
+function smoothStep(x){x=clamp(x,0,1);return x*x*(3-2*x)}
 function celebrationTick(dt){
  if(!celebration){finishGoal();return;}
  let e=celebration,p=e.id===0?me:cpu;e.elapsed+=dt;
  if(e.elapsed<.4)return;
  let d=horiz(p.p,e.corner);
- if(d>.06){let dir=flatDir(p.p,e.corner);move(p,dir,Math.min(11,d/dt),dt);}
- else{p.run=Math.max(0,p.run-dt*8);let dive=clamp((e.elapsed-.4-e.runTime)/.45,0,1);
-  p.tilt=dive*1.48;p.p[1]=-dive*.06;
-  if(dive>0&&dive<1&&Math.random()<dt*18)sparks(p.p,colors.gold,3);
+ if(e.diveStart===undefined&&d>.06){
+  let dir=flatDir(p.p,e.corner);move(p,dir,Math.min(11,d/dt),dt);
+  if(d<3){let facing=norm([e.side,0,e.end]);p.dir=norm(mix(p.dir,facing,(1-d/3)*Math.min(1,dt*10)));}
+  return;
  }
- if(e.elapsed>.4+e.runTime+1.65){if(replayFrames.length>4){state='replay';replayTime=0;$('message').textContent='';$('replayBar').hidden=false;}else finishGoal();}
+ if(e.diveStart===undefined){
+  e.diveStart=e.elapsed;e.start=p.p.slice();e.direction=norm([e.side,0,e.end]);
+ }
+ let t=e.elapsed-e.diveStart,air=clamp((t-.16)/.42,0,1),slide=clamp((t-.58)/.85,0,1);
+ // Plant, launch on a shallow arc, then lose speed against the turf.
+ let distance=2.3*air+1.35*(1-Math.pow(1-slide,3));
+ p.p=add(e.start,mul(e.direction,distance));
+ p.p[1]=.48*4*air*(1-air);
+ p.dir=norm(mix(p.dir,e.direction,1-Math.exp(-22*dt)));
+ p.run=Math.max(0,p.run-dt*9);
+ p.crouch=t<.16?Math.sin(clamp(t/.16,0,1)*Math.PI):0;
+ p.flop=smoothStep(air);
+ let rebound=t>.58?Math.sin((t-.58)*32)*Math.exp(-(t-.58)*15)*.055:0;
+ p.tilt=p.flop*1.40+rebound;
+ if(!e.impact&&t>=.58){e.impact=true;sparks(p.p,[.38,.63,.28],12);}
+ if(t>1.95){
+  if(replayFrames.length>4){state='replay';replayTime=0;$('message').textContent='';$('replayBar').hidden=false;}
+  else finishGoal();
+ }
 }
 function move(p,dir,speed,dt){if(p.stun>0){p.stun-=dt;p.tilt=Math.sin(clamp((.6-p.stun)/.6,0,1)*Math.PI)*1.48;speed*=.22}else p.tilt*=Math.exp(-8*dt);
  if(Math.hypot(dir[0],dir[2])>.01){p.dir=norm(mix(p.dir,dir,1-Math.exp(-15*dt)));p.p=add(p.p,mul(dir,speed*dt));p.phase+=dt*speed*2.5;p.run= Math.min(1,p.run+dt*9)}else p.run=Math.max(0,p.run-dt*6);
@@ -525,13 +544,18 @@ function drawKitNumber(number,col,shape){
   for(let s of segments[Number(n)]){let [dx,dy,w,h]=coords[s];shape(cube,x+dx,1.36+dy,-.24,[w,h,.025],col);}});
 }
 function character(p){let look=appearance(p),club=clubs.find(c=>c.id===look.club)||clubs[0];
- let d=p.dir,r=[d[2],0,-d[0]],hop=p===me&&entryHop>0?Math.sin((1-entryHop/.85)*Math.PI)*.95:0,base=add(p.p,[0,hop,0]),team=p.isKeeper?[.12,.79,.59]:club.main;
+ let d=p.dir,r=[d[2],0,-d[0]],hop=p===me&&entryHop>0?Math.sin((1-entryHop/.85)*Math.PI)*.95:0,flop=p.flop||0,crouch=p.crouch||0,base=add(p.p,[0,hop+flop*.17,0]),team=p.isKeeper?[.12,.79,.59]:club.main;
  flat([base[0],.035,base[2]],.82,colors.shadow);
  if(p===localPlayer())draw(ring,model([base[0],.045,base[2]],[.91,1,.91]),p.team===0?colors.blue:colors.red,0);
  let ct=Math.cos(p.tilt),st=Math.sin(p.tilt),cr=Math.cos(p.roll||0),sr=Math.sin(p.roll||0);
- let at=(x,y,z)=>{let upper=Math.max(0,y-.85),zz=z+upper*p.run*.16,yy0=y+upper*Math.abs(Math.sin(p.phase*2))*.035*p.run;
+ let worldLocal=(x,y,z)=>add(p.p,add(mul(r,x),add([0,y,0],mul(d,z))));
+ let at=(x,y,z)=>{let upper=Math.max(0,y-.85),zz=z+upper*p.run*.16+crouch*Math.max(0,y-.75)*.18,yy0=y+upper*Math.abs(Math.sin(p.phase*2))*.035*p.run-crouch*Math.min(y,.85)*.28;
   let xx=x*cr-yy0*sr,yy=x*sr+yy0*cr;return add(base,add(mul(r,xx),add([0,yy*ct-zz*st,0],mul(d,yy*st+zz*ct))))};
  let localShape=(shape,x,y,z,size,col)=>{let o=at(0,0,0),ex=mul(sub(at(1,0,0),o),size[0]),ey=mul(sub(at(0,1,0),o),size[1]),ez=mul(sub(at(0,0,1),o),size[2]);draw(shape,basis(at(x,y,z),ex,ey,ez),col)};
+ // Counter-rotate the neck so the face stays lifted during the slide.
+ let headAngle=(p.tilt||0)*flop*.80,hc=Math.cos(headAngle),hs=Math.sin(headAngle);
+ let headAt=(x,y,z)=>at(x,1.70+(y-1.70)*hc+z*hs,-(y-1.70)*hs+z*hc);
+ function headShape(shape,x,y,z,size,col){let o=headAt(0,0,0),ex=mul(sub(headAt(1,0,0),o),size[0]),ey=mul(sub(headAt(0,1,0),o),size[1]),ez=mul(sub(headAt(0,0,1),o),size[2]);draw(shape,basis(headAt(x,y,z),ex,ey,ez),col);}
  let darkTone=appearance(p).tone==='black',swing=Math.sin(p.phase)*p.run,joint=[.78,.88,1],face=darkTone?[.49,.30,.19]:[.97,.74,.59],ink=[.07,.10,.18];
  function limb(a,b,w,col){let v=sub(b,a),len=Math.hypot(...v),y=norm(v),x=norm(cross(Math.abs(y[1])>.9?[1,0,0]:[0,1,0],y)),z=cross(x,y);draw(limbShape,basis(mix(a,b,.5),mul(x,w),mul(y,len),mul(z,w)),col)}
  // Tapered torso, separate pelvis and white mechanical joints.
@@ -540,28 +564,30 @@ function character(p){let look=appearance(p),club=clubs.find(c=>c.id===look.club
  localShape(sphere,0,1.00,0,[.22,.12,.17],joint);
  localShape(jointHead,0,.87,0,[.26,.13,.17],team);
  localShape(sphere,0,1.68,0,[.12,.13,.12],joint);
- localShape(jointHead,0,2.02,0,[.36,.34,.32],face);
- if(!p.isKeeper)drawHair(look.hair||0,localShape);
+ headShape(jointHead,0,2.02,0,[.36,.34,.32],face);
+ if(!p.isKeeper)drawHair(look.hair||0,headShape);
  for(let s of [-1,1]){
-  localShape(sphere,s*.125,2.04,.309,[.061,.092,.035],ink);
-  localShape(sphere,s*.125-.017,2.073,.337,[.018,.023,.012],colors.white);
+  headShape(sphere,s*.125,2.04,.309,[.061,.092,.035],ink);
+  headShape(sphere,s*.125-.017,2.073,.337,[.018,.023,.012],colors.white);
  }
  for(let j=0;j<=8;j++){let x=(j-4)*.016,y=1.905+Math.pow((j-4)/4,2)*.038;
-  localShape(sphere,x,y,.317,[.019,.019,.018],ink);}
+  headShape(sphere,x,y,.317,[.019,.019,.018],ink);}
  for(let sign of [-1,1]){
   let legSwing=swing*sign,lift=Math.max(0,Math.cos(p.phase)*sign)*p.run,kick=p.kick>0?Math.sin(p.kick/.28*Math.PI)*.95:0;
-  let hip=at(sign*.17,.86,0),knee=at(sign*.18,.48+lift*.10,legSwing*.31+lift*.09+kick*.35);
-  let ankle=at(sign*.18,.14+lift*.18,legSwing*.61+kick*.9);
+  let hip=at(sign*.17,.86,0),knee=mix(at(sign*.18,.48+lift*.10,legSwing*.31+lift*.09+kick*.35+crouch*.22),worldLocal(sign*.19,.25,.49),flop);
+  let ankle=mix(at(sign*.18,.14+lift*.18,legSwing*.61+kick*.9),worldLocal(sign*.20,.15,.12),flop);
   orb(hip,[.115,.115,.115],joint);limb(hip,knee,.225,team);
   orb(knee,[.115,.115,.115],joint);limb(knee,ankle,.19,team);orb(ankle,[.09,.09,.09],joint);
    let boot=p.isKeeper?colors.gold:bootRGB(look.boot),footY=lift*.18,footZ=legSwing*.61+kick*.9+.09;
-   localShape(jointHead,sign*.18,.037+footY,footZ,[.118,.037,.235],boot.map(c=>c*.40));
-   localShape(jointHead,sign*.18,.10+footY,footZ,[.112,.072,.225],boot);
-   for(let lace=0;lace<3;lace++)localShape(cube,sign*.18,.168+footY,footZ+.015+lace*.052,[.135,.018,.022],colors.white);
-  let shoulder=at(sign*.34,1.54,0),elbow=at(sign*.45,1.25,-legSwing*.38),wrist=at(sign*.47,1.02+lift*.07,-legSwing*.53);
+   let footPoint=(x,y,z)=>mix(at(x,y,z),worldLocal(x+sign*.02,.10+(y-.10)*.65-(z-footZ)*.45,.12-(z-footZ)*.85),flop);
+   function footShape(shape,x,y,z,size,col){let o=footPoint(0,0,0),ex=mul(sub(footPoint(1,0,0),o),size[0]),ey=mul(sub(footPoint(0,1,0),o),size[1]),ez=mul(sub(footPoint(0,0,1),o),size[2]);draw(shape,basis(footPoint(x,y,z),ex,ey,ez),col);}
+   footShape(jointHead,sign*.18,.037+footY,footZ,[.118,.037,.235],boot.map(c=>c*.40));
+   footShape(jointHead,sign*.18,.10+footY,footZ,[.112,.072,.225],boot);
+   for(let lace=0;lace<3;lace++)footShape(cube,sign*.18,.168+footY,footZ+.015+lace*.052,[.135,.018,.022],colors.white);
+  let shoulder=at(sign*.34,1.54,0),elbow=mix(at(sign*.45,1.25,-legSwing*.38),worldLocal(sign*.49,.24,1.72),flop),wrist=mix(at(sign*.47,1.02+lift*.07,-legSwing*.53),worldLocal(sign*.53,.14,2.07),flop);
   orb(shoulder,[.125,.125,.125],joint);limb(shoulder,elbow,.18,team);
   orb(elbow,[.095,.095,.095],joint);limb(elbow,wrist,.16,team);
-  orb(wrist,[.075,.075,.075],joint);orb(at(sign*.47,.94+lift*.07,-legSwing*.53),p.isKeeper?[.18,.18,.18]:[.10,.13,.10],p.isKeeper?colors.gold:face);
+  orb(wrist,[.075,.075,.075],joint);orb(mix(at(sign*.47,.94+lift*.07,-legSwing*.53),worldLocal(sign*.53,.12,2.18),flop),p.isKeeper?[.18,.18,.18]:[.10,.13,.10],p.isKeeper?colors.gold:face);
   if(!p.isKeeper&&appearance(p).tape&&sign===-1){
    limb(mix(elbow,wrist,.57),mix(elbow,wrist,.96),.175,[.98,.98,.94]);
    localShape(jointHead,sign*.47,.985+lift*.07,-legSwing*.53,[.115,.105,.11],[1,1,.96]);
