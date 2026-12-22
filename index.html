@@ -33,6 +33,8 @@ main{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;
 #slideButton{background:#176f82;border-color:#6cd5df;padding:10px 14px}
 #difficultyRow{display:flex;gap:6px;margin:8px 0 12px}#difficultyRow button{flex:1;padding:9px 6px;font-size:13px}
 @media(max-width:600px){#tutorialBanner{width:74vw;bottom:6px;padding:8px}#tutorialText{font-size:12px}.tutorialActive #actions,.tutorialActive #pad{bottom:90px}#slideButton{padding:7px}}
+#onlineCount{display:inline-flex;align-items:center;gap:8px;background:#173e3a;color:#b7f9d3;border:1px solid #39956d;border-radius:12px;padding:8px 12px;font-weight:800;font-size:14px;margin:5px 0}
+#onlineCount::before{content:'';width:9px;height:9px;border-radius:50%;background:#50e99a;box-shadow:0 0 8px #50e99a88}
 </style></head><body class="inMenu"><main>
 
 <div id="arena"><canvas id="view" aria-label="3D soccer field"></canvas><header id="gameBar"><div id="profileBar"><span id="profileName">Player</span><button id="editName">Edit name</button></div><div id="gameButtons"><button id="lockToggle">Shift Lock: Off</button><button id="helpToggle" aria-expanded="false">Controls</button><button id="pause">Pause</button><button id="reset">Menu</button></div></header><aside id="controlsHelp" hidden><div class="help"><span><kbd>W A S D</kbd> / arrows move</span><span><kbd>Space</kbd> / Shoot</span><span><kbd>Shift</kbd> lock · <kbd>V</kbd> sprint</span><span><kbd>Q</kbd> step · <kbd>E</kbd> dash · <kbd>R</kbd> flick</span><span>Drag field to rotate camera</span><span><kbd>C</kbd> slide tackle</span><span><kbd>P</kbd> pause</span></div></aside>
@@ -51,7 +53,7 @@ main{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;
 <label for="bootColor">Boot color</label><div class="bootPicker"><input id="bootColor" type="color" value="#eff7ff"><span id="bootLabel">#EFF7FF</span></div>
 <div id="bootSwatches" class="bootSwatches"></div>
 <label>Skin tone</label><div class="toneRow"><button id="toneWhite">White</button><button id="toneBlack">Black</button></div><label class="tapeChoice">Right-hand tape <input type="checkbox" id="tapeToggle"></label><small>White sports tape · right hand only</small><p id="profileStats"></p></div>
-<div id="queuePanel" hidden><p>Find another player for a 1 versus 1 match.</p><button class="gold" id="queueStart">Queue up</button><button id="queueCancel" hidden>Cancel queue</button><p id="queueStatus"></p></div></div><div id="menuHint">PLAYER PREVIEW</div></div></div>
+<div id="queuePanel" hidden><p id="onlineCount" role="status">Checking players online…</p><p>Find another player for a 1 versus 1 match.</p><button class="gold" id="queueStart">Queue up</button><button id="queueCancel" hidden>Cancel queue</button><p id="queueStatus"></p></div></div><div id="menuHint">PLAYER PREVIEW</div></div></div>
 
 </main><div id="nameGate" hidden><form class="card" id="nameForm"><h2>Make your name</h2><p>Your game name appears above your player.</p><input type="text" id="nameInput" maxlength="16" placeholder="Game name" required autocomplete="nickname"><p><button class="gold" type="submit">Save name</button></p></form></div><script>
 'use strict';
@@ -249,7 +251,7 @@ $('hairSelect').onchange=()=>{profile.hair=Number($('hairSelect').value);savePro
 $('kitNumber').onchange=()=>{profile.kit=clamp(Math.round(Number($('kitNumber').value)||0),0,99);saveProfile();sound('select')};
 saveProfile();if(!profile.name){$('nameGate').hidden=false;setTimeout(()=>$('nameInput').focus(),0);}
 function menuTab(tab){let custom=tab===true,queue=tab==='queue';$('tabPlay').classList.toggle('active',!custom&&!queue);$('tabCustom').classList.toggle('active',custom);$('tabQueue').classList.toggle('active',queue);
- $('playPanel').hidden=custom||queue;$('customPanel').hidden=!custom;$('queuePanel').hidden=!queue;$('menuHint').textContent=custom?'PLAYER CUSTOMIZATION':'PLAYER PREVIEW';sound('select');}
+ $('playPanel').hidden=custom||queue;$('customPanel').hidden=!custom;$('queuePanel').hidden=!queue;if(queue)refreshPresence();$('menuHint').textContent=custom?'PLAYER CUSTOMIZATION':'PLAYER PREVIEW';sound('select');}
 $('tabPlay').onclick=()=>menuTab(false);$('tabCustom').onclick=()=>menuTab(true);
 $('tabQueue').onclick=()=>menuTab('queue');
 function chooseMode(m){cancelQueue();if(mode!==m&&online.role)stopOnline();mode=m;
@@ -266,6 +268,27 @@ if(!difficulties[profile.difficulty])profile.difficulty='medium';
 function updateDifficulty(){document.querySelectorAll('[data-difficulty]').forEach(b=>b.classList.toggle('selected',b.dataset.difficulty===profile.difficulty));}
 document.querySelectorAll('[data-difficulty]').forEach(b=>b.onclick=()=>{profile.difficulty=b.dataset.difficulty;saveProfile();updateDifficulty();sound('select')});updateDifficulty();
 function publicProfile(){return {name:profile.name,tone:profile.tone,tape:profile.tape,club:profile.club,hair:profile.hair,kit:profile.kit,boot:profile.boot}}
+// Anonymous browser presence expires shortly after the game is closed.
+let presenceId='',presenceBusy=false;
+function browserPresenceId(){
+ if(presenceId)return presenceId;
+ try{presenceId=localStorage.getItem('floppy-browser-presence')||'';}catch(e){}
+ if(!/^[a-z0-9-]{16,64}$/i.test(presenceId)){
+  presenceId=typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():Array.from({length:32},()=>Math.floor(Math.random()*16).toString(16)).join('');
+  try{localStorage.setItem('floppy-browser-presence',presenceId);}catch(e){}
+ }
+ return presenceId;
+}
+async function refreshPresence(){
+ if(location.protocol==='file:'){$('onlineCount').textContent='Online count unavailable offline';return;}
+ if(presenceBusy)return;presenceBusy=true;
+ try{let r=await api('presence',{browserId:browserPresenceId()});
+  $('onlineCount').textContent=r.online+' '+(r.online===1?'player':'players')+' online';
+ }catch(e){$('onlineCount').textContent='Online count unavailable';}
+ finally{presenceBusy=false;}
+}
+setInterval(refreshPresence,20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPresence();});
 function onlineStatus(s){$('onlineStatus').textContent=s}
 async function api(path,data){let r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});let j=await r.json();if(!r.ok||j.error)throw Error(j.error||'Connection failed');return j;}
 function stopOnline(){let old=online;netEpoch++;online={role:null,code:'',token:'',peer:null};remoteTarget=null;remoteReplay=null;peerSeen=false;lastRemoteShot=0;lastRemoteSkill=0;remoteSkillT=0;
@@ -877,6 +900,6 @@ function renderScene(dt){
 function render(dt){if(state==='replay'){let f=replayFrame();if(f){let old={me,cpu,keepers,ball,owner};
   ({me,cpu,keepers,ball,owner}=f);renderScene(dt);({me,cpu,keepers,ball,owner}=old);return;}}
  renderScene(dt);}
-positions();updateHUD();if(profile.name&&!profile.tutorialDone)setTimeout(startTutorial,0);let last=0;
+positions();updateHUD();refreshPresence();if(profile.name&&!profile.tutorialDone)setTimeout(startTutorial,0);let last=0;
 function frame(ms){let elapsed=last?Math.max(0,(ms-last)/1000):0;last=ms;tick(Math.min(.04,elapsed));render(Math.min(.1,elapsed));requestAnimationFrame(frame)}requestAnimationFrame(frame);
 </script></body></html>

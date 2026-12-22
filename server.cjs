@@ -6,6 +6,8 @@ const crypto = require('node:crypto');
 const page = fs.readFileSync(path.join(__dirname, 'index.html'));
 const rooms = new Map();
 const tickets = new Map();
+const presence = new Map();
+const PRESENCE_TTL = 75000;
 const clubs = ['anfield','city','manchester','lionheart','birds','bees','giants'];
 const id = () => crypto.randomBytes(16).toString('hex');
 const profile = p => ({
@@ -19,6 +21,13 @@ const profile = p => ({
 });
 function route(pathname, data) {
   const now = Date.now();
+  if (pathname === '/api/presence') {
+    for (const [key, seen] of presence) if (now - seen > PRESENCE_TTL) presence.delete(key);
+    if (typeof data.browserId !== 'string' || !/^[a-z0-9-]{16,64}$/i.test(data.browserId))
+      return [400, { error: 'Invalid browser session.' }];
+    presence.set(data.browserId, now);
+    return [200, { online: presence.size }];
+  }
   for (const [code, room] of rooms) if (now - room.updated > 120000) rooms.delete(code);
   for (const [key, t] of tickets) if (now - t.seen > (t.result ? 60000 : 20000)) tickets.delete(key);
   if (pathname === '/api/queue') {
