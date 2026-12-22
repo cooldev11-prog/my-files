@@ -288,23 +288,39 @@ document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockEleme
 document.addEventListener('mousemove',e=>{if(lockOn&&document.pointerLockElement===canvas)yaw-=e.movementX*.0035});
 function actor(x,z,team){return{p:[x,0,z],dir:team===0?[0,0,1]:[0,0,-1],team,phase:0,run:0,stun:0,tilt:0,kick:0,roll:0}}
 function positions(){me=actor(0,-12,0);cpu=actor(0,12,1);keepers=[actor(0,-FZ+1,0),actor(0,FZ-1,1)];for(let k of keepers){k.isKeeper=true;k.dive=0;k.cd=0;k.dx=0;k.dy=0;}ball={p:[0,BR,0],v:[0,0,0],spin:0};owner=-1;lock=0;charging=false;charge=0;skillCD=0;skillT=0;skillNotice=0;yaw=0;}
-function newMatch(){score=[0,0];particles=[];historyFrames=[];replayFrames=[];replayTime=0;recordClock=0;matchCounted=false;positions();state='play';profile.games++;saveProfile();document.body.classList.remove('inMenu');$('menu').hidden=true;$('overlay').hidden=true;$('pause').disabled=!!online.role;$('pause').textContent='Pause';updateHUD()}
-function mainMenu(){stopOnline();state='ready';setLock(false,false);positions();particles=[];entryHop=0;keys={};document.body.classList.add('inMenu');$('message').textContent='';$('replayBar').hidden=true;$('overlay').hidden=true;$('menu').hidden=false;$('pause').textContent='Pause';menuTab(false);chooseMode('bot');}
+function newMatch(){clearInputs();score=[0,0];particles=[];historyFrames=[];replayFrames=[];replayTime=0;recordClock=0;matchCounted=false;positions();state='play';profile.games++;saveProfile();document.body.classList.remove('inMenu');$('menu').hidden=true;$('overlay').hidden=true;$('pause').disabled=!!online.role;$('pause').textContent='Pause';updateHUD()}
+function mainMenu(){clearInputs();stopOnline();state='ready';setLock(false,false);positions();particles=[];entryHop=0;document.body.classList.add('inMenu');$('message').textContent='';$('replayBar').hidden=true;$('overlay').hidden=true;$('menu').hidden=false;$('pause').textContent='Pause';menuTab(false);chooseMode('bot');}
 function updateHUD(){$('score').textContent=score.join(' : ');$('team0').textContent=localTeam()===0?'YOU':online.role?'OPP':'BLUE';$('team1').textContent=localTeam()===1?'YOU':online.role?'OPP':'CPU';
  $('status').textContent=owner===localTeam()?'● POSSESSION':owner>=0?'OPPONENT POSSESSION':'FIRST TO 5';$('status').style.color=owner===localTeam()?'#ffdb55':'#d6e6f7'}
 function overlay(a,b,c){$('title').textContent=a;$('desc').textContent=b;$('play').textContent=c;$('overlay').hidden=false}
 $('play').onclick=()=>{if(state==='disconnected'||(state==='end'&&online.role)){mainMenu();return;}
  if(state==='pause'){state='play';$('overlay').hidden=true;$('pause').textContent='Pause'}else newMatch()};
 $('reset').onclick=mainMenu;
-function pause(){if(online.role)return;if(state==='play'){state='pause';setLock(false,false);keys={};charging=false;charge=0;overlay('Paused','Ready when you are.','Resume');$('pause').textContent='Resume'}else if(state==='pause'){$('play').click()}}
+function pause(){if(online.role)return;if(state==='play'){state='pause';setLock(false,false);clearInputs();overlay('Paused','Ready when you are.','Resume');$('pause').textContent='Resume'}else if(state==='pause'){$('play').click()}}
 $('pause').onclick=pause;
 const map={ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d',KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',Space:'shoot',ShiftLeft:'lock',ShiftRight:'lock',KeyV:'shift',KeyP:'pause',KeyQ:'step',KeyE:'dash',KeyR:'flick'};
+const heldKeys=new Map(),heldPointers=new Map(),movementKeys=new Set(['w','a','s','d','shift']);
 function down(k){if(keys[k])return;keys[k]=true;if(k==='pause')pause();if(k==='lock')setLock(!lockOn);if(k==='shoot')beginShot();if(['step','dash','flick'].includes(k))useSkill(k)}
 function up(k){keys[k]=false;if(k==='shoot')releaseShot()}
-window.addEventListener('keydown',e=>{let k=map[e.code];if((e.metaKey||e.ctrlKey)&&k!=='shift')return;if(k&&(state==='play'||(state==='pause'&&k==='pause'))){e.preventDefault();down(k)}});
-window.addEventListener('keyup',e=>{let k=map[e.code];if(k)up(k)});
-window.addEventListener('blur',()=>{keys={};charging=false;charge=0;if(state==='play')pause()});
-document.querySelectorAll('[data-move]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);down(b.dataset.move)};b.onpointerup=b.onpointercancel=()=>up(b.dataset.move)});
+function clearInputs(){heldKeys.clear();heldPointers.clear();keys={};charging=false;charge=0;drag=null;}
+function releaseInput(k){if(![...heldKeys.values()].some(v=>v.key===k)&&![...heldPointers.values()].includes(k))up(k);}
+window.addEventListener('keydown',e=>{let k=map[e.code];if((e.metaKey||e.ctrlKey)&&k!=='shift')return;
+ if(k&&(state==='play'||(state==='pause'&&k==='pause'))){e.preventDefault();
+  if(e.repeat&&!movementKeys.has(k)&&!heldKeys.has(e.code))return;
+  heldKeys.set(e.code,{key:k,seen:performance.now()});down(k);
+ }},true);
+window.addEventListener('keyup',e=>{let held=heldKeys.get(e.code);if(!held)return;
+ heldKeys.delete(e.code);releaseInput(held.key);},true);
+function expireMovementKeys(now){for(let [code,held] of heldKeys){
+ if(movementKeys.has(held.key)&&now-held.seen>1800){heldKeys.delete(code);releaseInput(held.key);}
+}}
+window.addEventListener('blur',()=>{clearInputs();if(state==='play')pause()});
+window.addEventListener('pagehide',clearInputs);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInputs();if(state==='play')pause();}});
+document.querySelectorAll('[data-move]').forEach(b=>{
+ b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);heldPointers.set(e.pointerId,b.dataset.move);down(b.dataset.move)};
+ b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{let k=heldPointers.get(e.pointerId);if(!k)return;heldPointers.delete(e.pointerId);releaseInput(k);};
+});
 function beginShot(){if(state==='play'&&owner===localTeam()){charging=true;charge=0}}
 function releaseShot(){if(charging&&state==='play'&&owner===localTeam()){
  if(online.role==='guest'){netInput.shot++;netInput.power=charge;netInput.shotAim=localAim();sound('kick');}
@@ -578,5 +594,5 @@ function render(dt){if(state==='replay'){let f=replayFrame();if(f){let old={me,c
   ({me,cpu,keepers,ball,owner}=f);renderScene(dt);({me,cpu,keepers,ball,owner}=old);return;}}
  renderScene(dt);}
 positions();updateHUD();let last=0;
-function frame(ms){let elapsed=last?Math.max(0,(ms-last)/1000):0;last=ms;tick(Math.min(.04,elapsed));render(Math.min(.1,elapsed));requestAnimationFrame(frame)}requestAnimationFrame(frame);
+function frame(ms){let elapsed=last?Math.max(0,(ms-last)/1000):0;last=ms;expireMovementKeys(ms);tick(Math.min(.04,elapsed));render(Math.min(.1,elapsed));requestAnimationFrame(frame)}requestAnimationFrame(frame);
 </script></body></html>
