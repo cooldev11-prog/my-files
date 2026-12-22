@@ -85,6 +85,37 @@ function roundedHeadMesh(){let v=[],N=24,M=16,pow=x=>Math.sign(x)*Math.pow(Math.
   return [p,norm(p.map(x=>Math.sign(x)*Math.pow(Math.abs(x),2/.58-1)))];}
  for(let i=0;i<M;i++)for(let j=0;j<N;j++){let a=point(i,j),b=point(i+1,j),c=point(i+1,j+1),d=point(i,j+1);for(let [p,n] of [a,b,c,a,c,d])v.push(...p,...n);}return mesh(v);
 }
+// Project the faces of a truncated icosahedron onto a sphere.
+function footballPanels(){
+ let phi=(1+Math.sqrt(5))/2,v=[];
+ for(let a of [-1,1])for(let b of [-phi,phi]){v.push(norm([0,a,b]),norm([a,b,0]),norm([b,0,a]));}
+ let edge=Math.hypot(...sub(v[0],v[1])),shortest=Infinity;
+ for(let a=0;a<v.length;a++)for(let b=a+1;b<v.length;b++)shortest=Math.min(shortest,Math.hypot(...sub(v[a],v[b])));
+ let adjacent=(a,b)=>Math.abs(Math.hypot(...sub(v[a],v[b]))-shortest)<.001;
+ let cut=(a,b)=>norm(add(mul(v[a],2),v[b]));
+ function ordered(points,normal){
+  let u=norm(cross(Math.abs(normal[1])>.9?[1,0,0]:[0,1,0],normal)),w=cross(normal,u);
+  return points.slice().sort((a,b)=>Math.atan2(dot(a,w),dot(a,u))-Math.atan2(dot(b,w),dot(b,u)));
+ }
+ let groups=[[],[]];
+ function panel(points,group){
+  let center=norm(points.reduce((a,b)=>add(a,b),[0,0,0]));
+  let rim=ordered(points,center).map(x=>norm(mix(center,x,.968)));
+  let out=groups[group];
+  function patch(a,b,c,depth){
+   if(!depth){for(let q of [a,b,c])out.push(...q,...q);return;}
+   let ab=norm(add(a,b)),bc=norm(add(b,c)),ca=norm(add(c,a));
+   patch(a,ab,ca,depth-1);patch(ab,b,bc,depth-1);patch(ca,bc,c,depth-1);patch(ab,bc,ca,depth-1);
+  }
+  for(let i=0;i<rim.length;i++)patch(center,rim[i],rim[(i+1)%rim.length],2);
+ }
+ for(let a=0;a<v.length;a++){let rim=[];for(let b=0;b<v.length;b++)if(adjacent(a,b))rim.push(cut(a,b));panel(rim,1);}
+ for(let a=0;a<v.length;a++)for(let b=a+1;b<v.length;b++)for(let c=b+1;c<v.length;c++){
+  if(adjacent(a,b)&&adjacent(b,c)&&adjacent(c,a))panel([cut(a,b),cut(b,a),cut(b,c),cut(c,b),cut(c,a),cut(a,c)],0);
+ }
+ return groups.map(mesh);
+}
+const footballSurfaces=footballPanels();
 const jointHead=roundedHeadMesh();
 const torsoShape=profileMesh([[-.5,.25,.14],[-.43,.28,.16],[-.1,.32,.19],[.30,.45,.21],[.44,.40,.19],[.5,.30,.14]]);
 const limbShape=profileMesh([[-.5,.32,.32],[-.44,.46,.46],[-.28,.5,.5],[.28,.46,.46],[.44,.40,.40],[.5,.28,.28]]);
@@ -256,11 +287,12 @@ function applyRemote(s){if(!s)return;let prevState=state,oldScore=score.slice();
  if(state==='play'&&prevState!=='play')$('message').textContent='';
  if(state==='end'&&prevState!=='end'){if(!matchCounted){if(score[1]>score[0])profile.wins++;saveProfile();matchCounted=true;}setLock(false,false);overlay(score[1]>=5?'You win!':'Opponent wins',score.join(' – '),'Play again');}
  updateHUD();}
-function guestTick(dt){skillCD=Math.max(0,skillCD-dt);skillT=Math.max(0,skillT-dt);if(skillNotice>0){skillNotice-=dt;if(skillNotice<=0&&state==='play')$('message').textContent='';}if(charging)charge=Math.min(1,charge+dt/1.15);
+function guestTick(dt){ageSquash(dt);skillCD=Math.max(0,skillCD-dt);skillT=Math.max(0,skillT-dt);if(skillNotice>0){skillNotice-=dt;if(skillNotice<=0&&state==='play')$('message').textContent='';}if(charging)charge=Math.min(1,charge+dt/1.15);
  if(!remoteTarget)return;let s=remoteTarget,f=1-Math.exp(-18*dt);
  for(let [p,q] of [[me,s.me],[cpu,s.cpu],...keepers.map((k,i)=>[k,s.keepers[i]])]){
   p.p=mix(p.p,q.p,f);p.dir=norm(mix(p.dir,q.dir,f));for(let k of ['phase','run','tilt','roll','kick','flop','crouch'])p[k]=q[k]??0;}
  ball.p=mix(ball.p,s.ball.p,f);ball.v=s.ball.v.slice();ball.spin=s.ball.spin;
+ ball.q=quatBlend(ball.q||[0,0,0,1],s.ball.q||[0,0,0,1],f);ball.w=(s.ball.w||[0,0,0]).slice();ball.squash=s.ball.squash?{...s.ball.squash}:null;
 }
 async function networkLoop(){if(!online.role||netBusy)return;let session=online,epoch=netEpoch;netBusy=true;
  try{if(session.role==='guest')remoteInput();
@@ -303,7 +335,7 @@ $('lockToggle').onclick=()=>{setLock(!lockOn);sound('select')};
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&lockOn)setLock(false,false)});
 document.addEventListener('mousemove',e=>{if(lockOn&&document.pointerLockElement===canvas)yaw-=e.movementX*.0035});
 function actor(x,z,team){return{p:[x,0,z],dir:team===0?[0,0,1]:[0,0,-1],team,phase:0,run:0,stun:0,tilt:0,kick:0,roll:0}}
-function positions(){celebration=null;me=actor(0,-12,0);cpu=actor(0,12,1);keepers=[actor(0,-FZ+1,0),actor(0,FZ-1,1)];for(let k of keepers){k.isKeeper=true;k.dive=0;k.cd=0;k.dx=0;k.dy=0;}ball={p:[0,BR,0],v:[0,0,0],spin:0};owner=-1;lock=0;charging=false;charge=0;skillCD=0;skillT=0;skillNotice=0;yaw=0;}
+function positions(){celebration=null;me=actor(0,-12,0);cpu=actor(0,12,1);keepers=[actor(0,-FZ+1,0),actor(0,FZ-1,1)];for(let k of keepers){k.isKeeper=true;k.dive=0;k.cd=0;k.dx=0;k.dy=0;}ball={p:[0,BR,0],v:[0,0,0],w:[0,0,0],q:[0,0,0,1],squash:null,spin:0};owner=-1;lock=0;charging=false;charge=0;skillCD=0;skillT=0;skillNotice=0;yaw=0;}
 function newMatch(){clearInputs();score=[0,0];particles=[];historyFrames=[];replayFrames=[];replayTime=0;recordClock=0;matchCounted=false;positions();state='play';profile.games++;saveProfile();document.body.classList.remove('inMenu');$('menu').hidden=true;$('overlay').hidden=true;$('pause').disabled=!!online.role;$('pause').textContent='Pause';updateHUD()}
 function mainMenu(){$('controlsHelp').hidden=true;$('helpToggle').setAttribute('aria-expanded','false');clearInputs();stopOnline();state='ready';setLock(false,false);positions();particles=[];entryHop=0;document.body.classList.add('inMenu');$('message').textContent='';$('replayBar').hidden=true;$('overlay').hidden=true;$('menu').hidden=false;$('pause').textContent='Pause';menuTab(false);chooseMode('bot');}
 function updateHUD(){$('score').textContent=score.join(' : ');$('team0').textContent=localTeam()===0?'YOU':online.role?'OPP':'BLUE';$('team1').textContent=localTeam()===1?'YOU':online.role?'OPP':'CPU';
@@ -349,7 +381,7 @@ function useSkill(type){if(state!=='play'||owner!==localTeam()||skillCD>0)return
  $('message').textContent=type==='step'?'STEPOVER':type==='dash'?'SIDE DASH':'RAINBOW FLICK';
  if(online.role==='guest'){netInput.skill++;netInput.skillType=type;netInput.side=skillSide;return;}
  sparks(ball.p,type==='flick'?colors.gold:colors.blue);
- if(type==='flick'){owner=-1;lock=.38;ball.v=add(mul(me.dir,3.4),[0,5.1,0]);ball.p[1]=.55;charging=false;}
+ if(type==='flick'){owner=-1;lock=.38;ball.v=add(mul(me.dir,3.4),[0,5.1,0]);ball.p[1]=.55;kickSpin(me.dir,3.4,me.dir);squashBall(me.dir,.15);charging=false;}
 }
 function keeperAI(dt){for(let i=0;i<2;i++){let k=keepers[i],sign=i===0?-1:1,gz=sign*(FZ-1),bp=ball.p;
  k.cd=Math.max(0,k.cd-dt);k.dive=Math.max(0,k.dive-dt);
@@ -374,6 +406,7 @@ function keeperAI(dt){for(let i=0;i<2;i++){let k=keepers[i],sign=i===0?-1:1,gz=s
  if(Math.abs(bp[2]-gz)<.78&&Math.abs(bp[0]-k.p[0])<reach&&bp[1]<high&&bp[1]>.05){
   owner=-1;lock=.65;ball.p=[k.p[0],Math.max(.45,Math.min(bp[1],1.8)),gz-sign*.9];
   ball.v=[clamp((bp[0]-k.p[0])*4+(Math.random()-.5)*3,-8,8),3.8,-sign*(8+Math.random()*3)];
+ ball.w=[-sign*15,0,0];squashBall([0,0,sign],.17);
   k.cd=1.55;k.saved=true;k.dive=.45;k.dx=clamp(ball.v[0],-8,8);charging=false;
    sparks(ball.p,colors.gold,24);sound('save');$('message').textContent='SAVE!';skillNotice=.75;updateHUD();
  }
@@ -387,8 +420,58 @@ function flatDir(a,b){return norm([b[0]-a[0],0,b[2]-a[2]])}
 function shotDirection(p,id){if(id===0&&lockOn)return [Math.sin(yaw),0,Math.cos(yaw)];
  let goalX=id===0?clamp(p.p[0]+p.dir[0]*7+Math.sin(yaw)*5,-GW+.4,GW-.4):(Math.random()<.5?-1:1)*(GW-1.1);
  return flatDir(p.p,[goalX,0,id===0?FZ+1:-FZ-1]);}
-function shoot(p,id,power,aim=null){let dir=aim?norm([aim[0],0,aim[2]]):shotDirection(p,id);owner=-1;lock=.75;p.kick=.28;ball.p=add(p.p,mul(dir,1.35));ball.p[1]=.55;let speed=16+14*clamp(power,0,1);ball.v=[dir[0]*speed,3.2+4*power,dir[2]*speed];charging=false;charge=0;if(id===localTeam())sound('kick');}
-function acquire(id){let prev=owner;owner=id;lock=0;ball.v=[0,0,0];if(id===1)cpu.kick=0;if(id===0&&prev!==0)sound('touch')}
+// Quaternion rotation keeps the panel pattern attached to the rolling ball.
+function quatMul(a,b){let [x,y,z,w]=a,[X,Y,Z,W]=b;return [w*X+x*W+y*Z-z*Y,w*Y-x*Z+y*W+z*X,w*Z+x*Y-y*X+z*W,w*W-x*X-y*Y-z*Z];}
+function quatUnit(q){let n=Math.hypot(...q)||1;return q.map(x=>x/n);}
+function quatBlend(a,b,t){let sign=a.reduce((n,x,i)=>n+x*b[i],0)<0?-1:1;return quatUnit(a.map((x,i)=>x+(sign*b[i]-x)*t));}
+function rotateBall(w,dt){let speed=Math.hypot(...w);if(speed<.001)return;
+ let h=speed*dt*.5,k=Math.sin(h)/speed,dq=[w[0]*k,w[1]*k,w[2]*k,Math.cos(h)];
+ ball.q=quatUnit(quatMul(dq,ball.q||[0,0,0,1]));ball.spin+=speed*dt;
+}
+function squashBall(axis,strength){ball.squash={axis:norm(axis),strength,age:0};}
+function ageSquash(dt){if(ball.squash){ball.squash.age+=dt;if(ball.squash.age>.20)ball.squash=null;}}
+function kickSpin(dir,speed,facing){let curve=clamp(dir[0]*facing[2]-dir[2]*facing[0],-1,1);
+ ball.w=[dir[2]*speed/BR*.32,curve*15,-dir[0]*speed/BR*.32];}
+function groundImpulse(restitution,dt){
+ let v=ball.v,w=ball.w||[0,0,0],slip=[v[0]+w[2]*BR,0,v[2]-w[0]*BR];
+ let mag=Math.hypot(...slip),limit=.55*(restitution>0?(1+restitution)*Math.abs(v[1]):13*dt);
+ if(mag>1e-6){let impulse=mul(slip,-Math.min(1/3.5,limit/mag));
+  v[0]+=impulse[0];v[2]+=impulse[2];
+  ball.w=[w[0]-impulse[2]/(.4*BR),w[1],w[2]+impulse[0]/(.4*BR)];}
+}
+function wallBounce(axis,loss){let incoming=Math.abs(ball.v[axis]);ball.v[axis]*=-loss;
+ if(incoming>2){let normal=[0,0,0];normal[axis]=1;squashBall(normal,Math.min(.20,incoming*.009));}
+}
+function freeBallStep(dt){
+ let n=Math.max(1,Math.ceil(dt/(1/120))),h=dt/n;
+ for(let i=0;i<n;i++){
+  let v=ball.v;ball.w=ball.w||[0,0,0];
+  let grounded=ball.p[1]<=BR+.001&&Math.abs(v[1])<.15;
+  if(grounded){
+   ball.p[1]=BR;v[1]=0;groundImpulse(0,h);
+   let speed=Math.hypot(v[0],v[2]),f=speed?Math.max(0,1-.75*h/speed):0;
+   v[0]*=f;v[2]*=f;ball.w[0]=v[2]/BR;ball.w[2]=-v[0]/BR;ball.w[1]*=Math.exp(-1.4*h);
+  }else{
+   let speed=Math.hypot(...v),drag=Math.exp(-.006*speed*h);
+   // A small Magnus force gives a spinning shot a curved flight.
+   let magnus=cross(ball.w,v),acc=mul(magnus,.0022);
+   for(let j=0;j<3;j++)v[j]=(v[j]+acc[j]*h)*drag;
+   v[1]-=13*h;ball.w=mul(ball.w,Math.exp(-.12*h));
+  }
+  ball.p=add(ball.p,mul(v,h));
+  if(ball.p[1]<BR){
+   let impact=Math.abs(v[1]),bounce=impact>1.2?.72:0;
+   groundImpulse(bounce,h);
+   ball.p[1]=BR;v[1]=impact*bounce;
+   if(impact>2.2)squashBall([0,1,0],Math.min(.19,impact*.012));
+  }
+  if(Math.abs(ball.p[0])>FW-BR){ball.p[0]=clamp(ball.p[0],-FW+BR,FW-BR);wallBounce(0,.74);}
+  rotateBall(ball.w,h);
+ }
+}
+function shoot(p,id,power,aim=null){let dir=aim?norm([aim[0],0,aim[2]]):shotDirection(p,id);owner=-1;lock=.75;p.kick=.28;ball.p=add(p.p,mul(dir,1.35));ball.p[1]=.55;let speed=16+14*clamp(power,0,1);ball.v=[dir[0]*speed,3.2+4*power,dir[2]*speed];
+ kickSpin(dir,speed,p.dir);squashBall(dir,.28);charging=false;charge=0;if(id===localTeam())sound('kick');}
+function acquire(id){let prev=owner;owner=id;lock=0;ball.v=[0,0,0];ball.w=[0,0,0];if(id===1)cpu.kick=0;if(id===0&&prev!==0)sound('touch')}
 function celebrate(id){sound('goal');owner=-1;score[id]++;state='goal';timer=.35;
  let scorer=id===0?me:cpu,side=scorer.p[0]<0?-1:1,end=id===0?1:-1;
  let corner=[side*(FW-3.8),0,end*(FZ-3.8)];
@@ -439,7 +522,7 @@ function tick(dt){clock+=dt;
  if(state==='replay'){replayTime+=dt;if(replayTime>=replayFrames.length/16)finishGoal();return}
  if(state!=='play')return;
  recordFrame(dt);
- lock=Math.max(0,lock-dt);skillCD=Math.max(0,skillCD-dt);skillT=Math.max(0,skillT-dt);
+ ageSquash(dt);lock=Math.max(0,lock-dt);skillCD=Math.max(0,skillCD-dt);skillT=Math.max(0,skillT-dt);
  if(skillNotice>0){skillNotice-=dt;if(skillNotice<=0)$('message').textContent='';}
  if(charging)charge=Math.min(1,charge+dt/1.15);
  let x=(keys.d?1:0)-(keys.a?1:0),z=(keys.w?1:0)-(keys.s?1:0),c=Math.cos(yaw),s=Math.sin(yaw);
@@ -458,7 +541,7 @@ function tick(dt){clock+=dt;
    if(owner===1&&Array.isArray(input.shotAim)&&input.shotAim.every(Number.isFinite))shoot(cpu,1,clamp(Number(input.power)||0,0,1),input.shotAim);}
   if(input.skill!==undefined&&input.skill!==lastRemoteSkill){lastRemoteSkill=input.skill;
    if(owner===1&&remoteSkillT<=0){remoteSkillType=input.skillType;remoteSkillSide=input.side===-1?-1:1;remoteSkillT=.62;
-    if(remoteSkillType==='flick'){owner=-1;lock=.38;ball.v=add(mul(cpu.dir,3.4),[0,5.1,0]);ball.p[1]=.55;}}}
+    if(remoteSkillType==='flick'){owner=-1;lock=.38;ball.v=add(mul(cpu.dir,3.4),[0,5.1,0]);ball.p[1]=.55;kickSpin(cpu.dir,3.4,cpu.dir);squashBall(cpu.dir,.15);}}}
   remoteSkillT=Math.max(0,remoteSkillT-dt);
   if(remoteSkillT>0&&remoteSkillType!=='flick'){let right=[-cpu.dir[2],0,cpu.dir[0]],amount=remoteSkillType==='dash'?remoteSkillSide*9:Math.sin(remoteSkillT*32)*2.5;
    cpu.p=add(cpu.p,mul(right,amount*dt));cpu.p[0]=clamp(cpu.p[0],-FW+.6,FW-.6);cpu.p[2]=clamp(cpu.p[2],-FZ+.5,FZ-.5);}
@@ -473,15 +556,14 @@ function tick(dt){clock+=dt;
  if(owner===0&&skillT<=0&&horiz(cpu.p,ball.p)<.85&&lock<=0){acquire(1);me.stun=.5;charging=false;lock=.35}
  if(!online.role&&owner===1&&cpu.p[2]<-FZ+15&&lock<=0)shoot(cpu,1,.72);
  if(owner>=0){let p=owner===0?me:cpu;let front=add(p.p,mul(p.dir,1.27));front[1]=BR+Math.max(0,Math.sin(clock*15))*.065;
-  ball.p=mix(ball.p,front,1-Math.exp(-24*dt));ball.spin+=p.run*dt*12;
+  let prev=ball.p.slice();ball.p=mix(ball.p,front,1-Math.exp(-24*dt));
+  let vel=mul(sub(ball.p,prev),1/Math.max(dt,.001));ball.w=[vel[2]/BR*.65,0,-vel[0]/BR*.65];rotateBall(ball.w,dt);
  }else{
-  ball.v[1]-=13*dt;ball.p=add(ball.p,mul(ball.v,dt));ball.spin+=Math.hypot(ball.v[0],ball.v[2])*dt*2;
-  if(ball.p[1]<BR){ball.p[1]=BR;ball.v[1]=Math.abs(ball.v[1])>1?-ball.v[1]*.58:0;let f=Math.exp(-1.2*dt);ball.v[0]*=f;ball.v[2]*=f}
-  if(Math.abs(ball.p[0])>FW-BR){ball.p[0]=clamp(ball.p[0],-FW+BR,FW-BR);ball.v[0]*=-.75}
+  freeBallStep(dt);
   for(let [id,p] of [[0,me],[1,cpu]])if(lock<=0&&horiz(p.p,ball.p)<1.15&&ball.p[1]<1.8){acquire(id);break}
  }
  keeperAI(dt);
- if(Math.abs(ball.p[2])>=FZ){if(Math.abs(ball.p[0])<GW-.16&&ball.p[1]<GH){celebrate(ball.p[2]>0?0:1)}else{ball.p[2]=clamp(ball.p[2],-FZ+.05,FZ-.05);ball.v[2]*=-.72;if(owner>=0){owner=-1;lock=.25}}}
+ if(Math.abs(ball.p[2])>=FZ){if(Math.abs(ball.p[0])<GW-.16&&ball.p[1]<GH){celebrate(ball.p[2]>0?0:1)}else{ball.p[2]=clamp(ball.p[2],-FZ+.05,FZ-.05);wallBounce(2,.72);if(owner>=0){owner=-1;lock=.25}}}
  updateHUD();
 }
 const hairCaps=new Map();
@@ -629,6 +711,19 @@ function updateCamera(dt){
  let decay=Math.exp(-(mode==='celebration'?7:12)*dt);cameraOffset=mul(cameraOffset,decay);targetOffset=mul(targetOffset,decay);
  cam=add(desired,cameraOffset);target=add(aim,targetOffset);
 }
+function drawFootball(){
+ let q=ball.q||[0,0,0,1],xyz=q.slice(0,3),w=q[3];
+ function turn(v){let t=mul(cross(xyz,v),2);return add(v,add(mul(t,w),cross(xyz,t)));}
+ let deform=ball.squash,axis=deform?deform.axis:[0,1,0],amount=0;
+ if(deform){let t=deform.age;amount=deform.strength*Math.exp(-22*t)*Math.cos(38*t);}
+ let along=1-amount,across=1/Math.sqrt(along);
+ function transform(v){let a=dot(v,axis);return add(mul(v,across),mul(axis,(along-across)*a));}
+ let X=mul(transform(turn([1,0,0])),BR),Y=mul(transform(turn([0,1,0])),BR),Z=mul(transform(turn([0,0,1])),BR);
+ let m=basis(ball.p,X,Y,Z);
+ draw(sphere,basis(ball.p,mul(X,.985),mul(Y,.985),mul(Z,.985)),[.37,.43,.48]);
+ draw(footballSurfaces[0],m,[.94,.95,.90]);
+ draw(footballSurfaces[1],m,[.10,.16,.23]);
+}
 function renderScene(dt){
  let w=Math.max(1,Math.round(canvas.clientWidth*Math.min(devicePixelRatio,1.7))),h=Math.max(1,Math.round(canvas.clientHeight*Math.min(devicePixelRatio,1.7)));
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(.55,.80,.91,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
@@ -637,14 +732,13 @@ function renderScene(dt){
  updateTags(vp);field();character(me);if(state!=='ready'){character(cpu);keepers.forEach(character);}
  if(state==='ready')return;
  shotGuide();
- flat([ball.p[0],.045,ball.p[2]],.43,colors.shadow);
+ let shadowSize=.38+Math.min(2,Math.max(0,ball.p[1]-BR))*.07;
+ flat([ball.p[0],.045,ball.p[2]],shadowSize,colors.shadow);
  if(owner>=0){let pulse=1+Math.sin(clock*5)*.045;draw(ring,model([ball.p[0],.065,ball.p[2]],[.77*pulse,1,.77*pulse]),colors.gold,0);
   if(owner===localTeam())draw(ring,model([localPlayer().p[0],.052,localPlayer().p[2]],[1.02,1,1.02]),colors.gold,0);}
- orb(ball.p,[BR,BR,BR],colors.white);
+ drawFootball();
  if(skillT>0&&skillType!=='flick'){let p=localPlayer().p;draw(ring,model([p[0],.085,p[2]],[1.25+skillT,1,1.25+skillT]),colors.gold,0);}
  if(owner<0&&Math.hypot(...ball.v)>12){let v=norm(ball.v);for(let j=1;j<=4;j++){let p=add(ball.p,mul(v,-j*.19));orb(p,[.13/j+.035,.13/j+.035,.13/j+.035],colors.gold);}}
- // Dark panels rotate around the ball as it rolls.
- for(let i=0;i<7;i++){let a=i*2*Math.PI/7+ball.spin,b=i%2?.55:-.55;let q=[Math.cos(a)*Math.cos(b),Math.sin(b),Math.sin(a)*Math.cos(b)];orb(add(ball.p,mul(q,BR*.88)),[.092,.092,.092],colors.dark)}
  for(let q of particles)box(q.p,[.10,.13,.10],q.c,clock*3);
  $('charge').style.display=charging?'block':'none';$('charge').firstElementChild.style.width=(charge*100)+'%';
  $('shoot').textContent=charging?'Release!':'Shoot';$('shoot').style.opacity=owner===localTeam()?'1':'.72';
