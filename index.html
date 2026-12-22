@@ -11,9 +11,24 @@ body:not(.inMenu) #editName{display:none}
 .bootPicker,.bootSwatches{display:flex;align-items:center;gap:8px;margin:7px 0 10px;flex-wrap:wrap}.bootPicker input{width:46px;height:34px;border:1px solid #6684a7;background:#1b304c;border-radius:7px;padding:2px;cursor:pointer}.bootPicker span{font-size:13px;color:#c4d5ed}.bootSwatches button{width:25px;height:25px;padding:0;border:2px solid #9bb0c8;border-radius:50%}.bootSwatches button.selected{outline:2px solid #ffcf45;outline-offset:2px}
 #nameGate{position:fixed;inset:0;z-index:20;background:#101b31c9;display:grid;place-items:center;backdrop-filter:blur(5px)}#nameGate[hidden],#replayBar[hidden],#onlinePanel[hidden]{display:none}
 input[type=text]{background:#1b304c;border:1px solid #6684a7;color:white;border-radius:10px;padding:10px;font:700 16px system-ui;width:100%}.menuPanel input[type=text]{margin:5px 0}.menuPanel .menuTabs button{padding:8px 4px}.modeRow,.toneRow{display:flex;gap:7px;margin:8px 0}.modeRow button,.toneRow button{flex:1;padding:9px 5px}.selected{background:#416aaa;border-color:#a2c8ff}.menuPanel [hidden]{display:none!important}#onlineStatus,#profileStats{font-size:12px;color:#c4d5ed;line-height:1.4}#nameTags{position:absolute;inset:0;overflow:hidden;pointer-events:none}.nameTag{position:absolute;transform:translate(-50%,-100%);font-weight:900;font-size:15px;color:white;white-space:nowrap;text-shadow:0 1px 3px #102039,0 0 5px #102039;background:#14243e88;border-radius:7px;padding:2px 7px}#replayBar{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:#15243eee;border:1px solid #8aa5c4;border-radius:12px;padding:8px 14px;display:flex;align-items:center;gap:10px;font-weight:900;color:#ffdc65}#replayBar button{padding:5px 9px;font-size:12px}
+
+html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+main{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;margin:0;padding:0}
+#arena{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;border:0;border-radius:0}
+#gameBar{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));display:flex;flex-direction:column;align-items:flex-end;gap:7px;z-index:4;pointer-events:none}
+#gameBar button,#profileBar{pointer-events:auto}
+#gameButtons{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+#gameBar button{font-size:12px;padding:7px 10px;background:#172b46d9;border-color:#7491ad}
+#profileBar{background:#14243ebd;border-radius:10px;padding:5px 9px}
+.inMenu #gameButtons{display:none}
+#controlsHelp{position:absolute;z-index:4;top:90px;right:10px;background:#14243ef2;border:1px solid #6682a4;border-radius:12px;padding:12px;max-width:260px}
+#controlsHelp[hidden],.inMenu #controlsHelp{display:none}
+#controlsHelp .help{display:flex;flex-direction:column;gap:9px;font-size:13px}
+#overlay{z-index:6}
+@media(max-width:600px){#gameBar{top:6px;right:6px;gap:4px}#gameBar button{font-size:10px;padding:5px 7px}#hud{left:8px;transform:none;min-width:110px}#controlsHelp{top:75px}#actions{bottom:max(10px,env(safe-area-inset-bottom))}}
 </style></head><body class="inMenu"><main>
-<header><div><h1>FLOPPY FOOTBALL 3D</h1><small>Stadium edition · possession mode</small></div><div id="profileBar"><span id="profileName">Player</span><button id="editName">Edit name</button></div><div><button id="lockToggle">Shift Lock: Off</button> <button id="pause">Pause</button> <button id="reset">Menu</button></div></header>
-<div id="arena"><canvas id="view" aria-label="3D soccer field"></canvas>
+
+<div id="arena"><canvas id="view" aria-label="3D soccer field"></canvas><header id="gameBar"><div id="profileBar"><span id="profileName">Player</span><button id="editName">Edit name</button></div><div id="gameButtons"><button id="lockToggle">Shift Lock: Off</button><button id="helpToggle" aria-expanded="false">Controls</button><button id="pause">Pause</button><button id="reset">Menu</button></div></header><aside id="controlsHelp" hidden><div class="help"><span><kbd>W A S D</kbd> / arrows move</span><span><kbd>Space</kbd> / Shoot</span><span><kbd>Shift</kbd> lock · <kbd>V</kbd> sprint</span><span><kbd>Q</kbd> step · <kbd>E</kbd> dash · <kbd>R</kbd> flick</span><span>Drag field to rotate camera</span><span><kbd>P</kbd> pause</span></div></aside>
 <div id="hud"><div class="score"><span class="blue" id="team0">YOU</span> <span id="score">0 : 0</span> <span class="red" id="team1">CPU</span></div><div id="status">FIRST TO 5</div></div>
 <div id="message"></div><div id="nameTags"><span class="nameTag" id="name0" hidden></span><span class="nameTag" id="name1" hidden></span></div><div id="replayBar" hidden>▶ GOAL REPLAY <button id="skipReplay">Skip</button></div><div id="reticle" hidden></div><div id="lockBadge" hidden>SHIFT LOCK</div><div id="pad"><button data-move="w">▲</button><button data-move="a">◀</button><button data-move="s">▼</button><button data-move="d">▶</button></div>
 <div id="charge"><i></i></div><div id="actions"><div id="skillControls"><select id="skillSelect" aria-label="Choose skill move"><option value="step">Stepover</option><option value="dash">Side dash</option><option value="flick">Rainbow flick</option></select><button id="skill">Skill</button></div><button class="shoot" id="shoot">Shoot</button></div>
@@ -30,7 +45,7 @@ input[type=text]{background:#1b304c;border:1px solid #6684a7;color:white;border-
 <div id="bootSwatches" class="bootSwatches"></div>
 <label>Skin tone</label><div class="toneRow"><button id="toneWhite">White</button><button id="toneBlack">Black</button></div><label class="tapeChoice">Right-hand tape <input type="checkbox" id="tapeToggle"></label><small>White sports tape · right hand only</small><p id="profileStats"></p></div>
 <div id="queuePanel" hidden><p>Find another player for a 1 versus 1 match.</p><button class="gold" id="queueStart">Queue up</button><button id="queueCancel" hidden>Cancel queue</button><p id="queueStatus"></p></div></div><div id="menuHint">PLAYER PREVIEW</div></div></div>
-<footer><div class="help"><span><kbd>W A S D</kbd> / arrows move</span><span><kbd>Space</kbd> / Shoot</span><span><kbd>Shift</kbd> lock · <kbd>V</kbd> sprint</span><span><kbd>Q</kbd> step · <kbd>E</kbd> dash · <kbd>R</kbd> flick</span><span>Drag field to rotate camera</span><span><kbd>P</kbd> pause</span></div><small>Original 3D arcade edition</small></footer>
+
 </main><div id="nameGate" hidden><form class="card" id="nameForm"><h2>Make your name</h2><p>Your game name appears above your player.</p><input type="text" id="nameInput" maxlength="16" placeholder="Game name" required autocomplete="nickname"><p><button class="gold" type="submit">Save name</button></p></form></div><script>
 'use strict';
 const $=id=>document.getElementById(id), canvas=$('view'), gl=canvas.getContext('webgl',{antialias:true,alpha:false});
@@ -290,7 +305,7 @@ document.addEventListener('mousemove',e=>{if(lockOn&&document.pointerLockElement
 function actor(x,z,team){return{p:[x,0,z],dir:team===0?[0,0,1]:[0,0,-1],team,phase:0,run:0,stun:0,tilt:0,kick:0,roll:0}}
 function positions(){celebration=null;me=actor(0,-12,0);cpu=actor(0,12,1);keepers=[actor(0,-FZ+1,0),actor(0,FZ-1,1)];for(let k of keepers){k.isKeeper=true;k.dive=0;k.cd=0;k.dx=0;k.dy=0;}ball={p:[0,BR,0],v:[0,0,0],spin:0};owner=-1;lock=0;charging=false;charge=0;skillCD=0;skillT=0;skillNotice=0;yaw=0;}
 function newMatch(){clearInputs();score=[0,0];particles=[];historyFrames=[];replayFrames=[];replayTime=0;recordClock=0;matchCounted=false;positions();state='play';profile.games++;saveProfile();document.body.classList.remove('inMenu');$('menu').hidden=true;$('overlay').hidden=true;$('pause').disabled=!!online.role;$('pause').textContent='Pause';updateHUD()}
-function mainMenu(){clearInputs();stopOnline();state='ready';setLock(false,false);positions();particles=[];entryHop=0;document.body.classList.add('inMenu');$('message').textContent='';$('replayBar').hidden=true;$('overlay').hidden=true;$('menu').hidden=false;$('pause').textContent='Pause';menuTab(false);chooseMode('bot');}
+function mainMenu(){$('controlsHelp').hidden=true;$('helpToggle').setAttribute('aria-expanded','false');clearInputs();stopOnline();state='ready';setLock(false,false);positions();particles=[];entryHop=0;document.body.classList.add('inMenu');$('message').textContent='';$('replayBar').hidden=true;$('overlay').hidden=true;$('menu').hidden=false;$('pause').textContent='Pause';menuTab(false);chooseMode('bot');}
 function updateHUD(){$('score').textContent=score.join(' : ');$('team0').textContent=localTeam()===0?'YOU':online.role?'OPP':'BLUE';$('team1').textContent=localTeam()===1?'YOU':online.role?'OPP':'CPU';
  $('status').textContent=owner===localTeam()?'● POSSESSION':owner>=0?'OPPONENT POSSESSION':'FIRST TO 5';$('status').style.color=owner===localTeam()?'#ffdb55':'#d6e6f7'}
 function overlay(a,b,c){$('title').textContent=a;$('desc').textContent=b;$('play').textContent=c;$('overlay').hidden=false}
@@ -299,6 +314,7 @@ $('play').onclick=()=>{if(state==='disconnected'||(state==='end'&&online.role)){
 $('reset').onclick=mainMenu;
 function pause(){if(online.role)return;if(state==='play'){state='pause';setLock(false,false);clearInputs();overlay('Paused','Ready when you are.','Resume');$('pause').textContent='Resume'}else if(state==='pause'){$('play').click()}}
 $('pause').onclick=pause;
+$('helpToggle').onclick=()=>{let panel=$('controlsHelp');panel.hidden=!panel.hidden;$('helpToggle').setAttribute('aria-expanded',String(!panel.hidden));};
 const map={ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d',KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',Space:'shoot',ShiftLeft:'lock',ShiftRight:'lock',KeyV:'shift',KeyP:'pause',KeyQ:'step',KeyE:'dash',KeyR:'flick'};
 const heldKeys=new Map(),heldPointers=new Map(),movementKeys=new Set(['w','a','s','d','shift']);
 function down(k){if(keys[k])return;keys[k]=true;if(k==='pause')pause();if(k==='lock')setLock(!lockOn);if(k==='shoot')beginShot();if(['step','dash','flick'].includes(k))useSkill(k)}
