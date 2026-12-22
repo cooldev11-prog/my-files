@@ -14,6 +14,7 @@ const profile = p => ({
   tape: p?.tape === true,
   club: clubs.includes(p?.club) ? p.club : 'anfield',
   hair: Number.isInteger(p?.hair) && p.hair >= 0 && p.hair < 40 ? p.hair : 0,
+  boot: typeof p?.boot === 'string' && /^#[0-9a-f]{6}$/i.test(p.boot) ? p.boot : '#eff7ff',
   kit: Number.isInteger(p?.kit) && p.kit >= 0 && p.kit <= 99 ? p.kit : 10
 });
 function route(pathname, data) {

@@ -8,6 +8,7 @@
 #profileBar{display:flex;align-items:center;gap:8px;margin-left:auto}#profileName{font-weight:900;color:#fff;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#profileBar button{padding:7px 10px;font-size:12px}
 body:not(.inMenu) #editName{display:none}
 .menuPanel{max-height:92%;overflow:auto;scrollbar-width:thin}.menuPanel select{width:100%;font-size:14px;padding:9px;margin:5px 0 9px}.menuPanel input[type=number]{width:100%;background:#1b304c;border:1px solid #6684a7;color:white;border-radius:10px;padding:9px;font:700 16px system-ui;margin:5px 0 9px}.menuPanel label{font-weight:700}#queuePanel button{width:100%;margin:4px 0}#queueStatus{font-size:13px;color:#c4d5ed}
+.bootPicker,.bootSwatches{display:flex;align-items:center;gap:8px;margin:7px 0 10px;flex-wrap:wrap}.bootPicker input{width:46px;height:34px;border:1px solid #6684a7;background:#1b304c;border-radius:7px;padding:2px;cursor:pointer}.bootPicker span{font-size:13px;color:#c4d5ed}.bootSwatches button{width:25px;height:25px;padding:0;border:2px solid #9bb0c8;border-radius:50%}.bootSwatches button.selected{outline:2px solid #ffcf45;outline-offset:2px}
 #nameGate{position:fixed;inset:0;z-index:20;background:#101b31c9;display:grid;place-items:center;backdrop-filter:blur(5px)}#nameGate[hidden],#replayBar[hidden],#onlinePanel[hidden]{display:none}
 input[type=text]{background:#1b304c;border:1px solid #6684a7;color:white;border-radius:10px;padding:10px;font:700 16px system-ui;width:100%}.menuPanel input[type=text]{margin:5px 0}.menuPanel .menuTabs button{padding:8px 4px}.modeRow,.toneRow{display:flex;gap:7px;margin:8px 0}.modeRow button,.toneRow button{flex:1;padding:9px 5px}.selected{background:#416aaa;border-color:#a2c8ff}.menuPanel [hidden]{display:none!important}#onlineStatus,#profileStats{font-size:12px;color:#c4d5ed;line-height:1.4}#nameTags{position:absolute;inset:0;overflow:hidden;pointer-events:none}.nameTag{position:absolute;transform:translate(-50%,-100%);font-weight:900;font-size:15px;color:white;white-space:nowrap;text-shadow:0 1px 3px #102039,0 0 5px #102039;background:#14243e88;border-radius:7px;padding:2px 7px}#replayBar{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:#15243eee;border:1px solid #8aa5c4;border-radius:12px;padding:8px 14px;display:flex;align-items:center;gap:10px;font-weight:900;color:#ffdc65}#replayBar button{padding:5px 9px;font-size:12px}
 </style></head><body class="inMenu"><main>
@@ -25,6 +26,8 @@ input[type=text]{background:#1b304c;border:1px solid #6684a7;color:white;border-
 <label for="clubSelect">Team</label><select id="clubSelect"></select>
 <label for="hairSelect">Hairstyle</label><select id="hairSelect"></select>
 <label for="kitNumber">Kit number (1–99)</label><input id="kitNumber" type="number" min="1" max="99" value="10">
+<label for="bootColor">Boot color</label><div class="bootPicker"><input id="bootColor" type="color" value="#eff7ff"><span id="bootLabel">#EFF7FF</span></div>
+<div id="bootSwatches" class="bootSwatches"></div>
 <label>Skin tone</label><div class="toneRow"><button id="toneWhite">White</button><button id="toneBlack">Black</button></div><label class="tapeChoice">Right-hand tape <input type="checkbox" id="tapeToggle"></label><small>White sports tape · right hand only</small><p id="profileStats"></p></div>
 <div id="queuePanel" hidden><p>Find another player for a 1 versus 1 match.</p><button class="gold" id="queueStart">Queue up</button><button id="queueCancel" hidden>Cancel queue</button><p id="queueStatus"></p></div></div><div id="menuHint">PLAYER PREVIEW</div></div></div>
 <footer><div class="help"><span><kbd>W A S D</kbd> / arrows move</span><span><kbd>Space</kbd> / Shoot</span><span><kbd>Shift</kbd> lock · <kbd>V</kbd> sprint</span><span><kbd>Q</kbd> step · <kbd>E</kbd> dash · <kbd>R</kbd> flick</span><span>Drag field to rotate camera</span><span><kbd>P</kbd> pause</span></div><small>Original 3D arcade edition</small></footer>
@@ -143,12 +146,17 @@ const clubs=[
  {id:'giants',name:'Green Giants',main:[.08,.65,.32],trim:[.89,.99,.82]}
 ];
 const hairstyles=['Bald',' Buzz cut','Crew cut','Short crop','Side part','Slick back','Undercut','High fade','Low fade','Quiff','Fringe','Curtains','Short curls','Long curls','Afro','High afro','Twists','Coils','Short locs','Long locs','Cornrows','Long braids','Ponytail','Bun','Mohawk','Faux hawk','Spikes','Waves','Long straight','Shag','Flat top','Temple fade','Messy crop'];
-let profile={name:'',tone:'white',tape:false,club:'anfield',hair:0,kit:10,games:0,wins:0,goals:0};
+const bootColors=[['White','#eff7ff'],['Black','#222633'],['Red','#ef3340'],['Blue','#247bff'],['Yellow','#ffd52a'],['Green','#28c76f'],['Pink','#ff65af'],['Orange','#ff8533'],['Purple','#965bff'],['Gold','#d6a632']];
+function validBootColor(c){return typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)}
+function bootRGB(c){if(!validBootColor(c))c='#eff7ff';return [1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255)}
+let profile={name:'',tone:'white',tape:false,club:'anfield',hair:0,kit:10,boot:'#eff7ff',games:0,wins:0,goals:0};
 try{let saved=JSON.parse(localStorage.getItem('floppy-profile-v1')||'null');if(saved)Object.assign(profile,saved);
  else profile.tape=localStorage.getItem('floppy-right-tape')==='on';}catch(e){}
 function saveProfile(){try{localStorage.setItem('floppy-profile-v1',JSON.stringify(profile))}catch(e){}
  taped=!!profile.tape;$('tapeToggle').checked=taped;$('profileName').textContent=profile.name||'Player';
  $('clubSelect').value=profile.club;$('hairSelect').value=profile.hair;$('kitNumber').value=profile.kit;
+ $('bootColor').value=profile.boot;$('bootLabel').textContent=profile.boot.toUpperCase();
+ for(let b of $('bootSwatches').children)b.classList.toggle('selected',b.dataset.color===profile.boot.toLowerCase());
  $('toneWhite').classList.toggle('selected',profile.tone==='white');$('toneBlack').classList.toggle('selected',profile.tone==='black');
  $('profileStats').textContent='Matches '+profile.games+' · Wins '+profile.wins+' · Goals '+profile.goals;}
 function nameGate(){if(state==='play')pause();$('nameInput').value=profile.name;$('nameGate').hidden=false;$('nameInput').focus();}
@@ -163,6 +171,11 @@ hairstyles.forEach((name,i)=>{let o=document.createElement('option');o.value=i;o
 if(!clubs.some(c=>c.id===profile.club))profile.club='anfield';
 if(!Number.isInteger(profile.hair)||!hairstyles[profile.hair])profile.hair=0;
 if(!Number.isInteger(profile.kit)||profile.kit<0||profile.kit>99)profile.kit=10;
+if(!validBootColor(profile.boot))profile.boot='#eff7ff';
+for(let [name,color] of bootColors){let b=document.createElement('button');b.type='button';b.dataset.color=color;b.style.backgroundColor=color;b.title=name;b.setAttribute('aria-label',name+' boots');
+ b.onclick=()=>{profile.boot=color;saveProfile();sound('select')};$('bootSwatches').appendChild(b);}
+$('bootColor').oninput=()=>{profile.boot=$('bootColor').value;saveProfile()};
+$('bootColor').onchange=()=>sound('select');
 $('clubSelect').onchange=()=>{profile.club=$('clubSelect').value;saveProfile();sound('select')};
 $('hairSelect').onchange=()=>{profile.hair=Number($('hairSelect').value);saveProfile();sound('select')};
 $('kitNumber').onchange=()=>{profile.kit=clamp(Math.round(Number($('kitNumber').value)||0),0,99);saveProfile();sound('select')};
@@ -176,7 +189,7 @@ function chooseMode(m){cancelQueue();if(mode!==m&&online.role)stopOnline();mode=
  $('botPanel').hidden=m!=='bot';$('onlinePanel').hidden=m!=='online';sound('select');}
 $('botMode').onclick=()=>chooseMode('bot');$('onlineMode').onclick=()=>chooseMode('online');
 $('enter').onclick=()=>{cancelQueue();stopOnline();sound('start');newMatch();entryHop=.85;};
-function publicProfile(){return {name:profile.name,tone:profile.tone,tape:profile.tape,club:profile.club,hair:profile.hair,kit:profile.kit}}
+function publicProfile(){return {name:profile.name,tone:profile.tone,tape:profile.tape,club:profile.club,hair:profile.hair,kit:profile.kit,boot:profile.boot}}
 function onlineStatus(s){$('onlineStatus').textContent=s}
 async function api(path,data){let r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});let j=await r.json();if(!r.ok||j.error)throw Error(j.error||'Connection failed');return j;}
 function stopOnline(){let old=online;netEpoch++;online={role:null,code:'',token:'',peer:null};remoteTarget=null;remoteReplay=null;peerSeen=false;lastRemoteShot=0;lastRemoteSkill=0;remoteSkillT=0;
@@ -494,7 +507,10 @@ function character(p){let look=appearance(p),club=clubs.find(c=>c.id===look.club
   let ankle=at(sign*.18,.14+lift*.18,legSwing*.61+kick*.9);
   orb(hip,[.115,.115,.115],joint);limb(hip,knee,.225,team);
   orb(knee,[.115,.115,.115],joint);limb(knee,ankle,.19,team);orb(ankle,[.09,.09,.09],joint);
-  localShape(jointHead,sign*.18,.08+lift*.18,legSwing*.61+kick*.9+.09,[.115,.08,.23],joint);
+   let boot=p.isKeeper?colors.gold:bootRGB(look.boot),footY=lift*.18,footZ=legSwing*.61+kick*.9+.09;
+   localShape(jointHead,sign*.18,.037+footY,footZ,[.118,.037,.235],boot.map(c=>c*.40));
+   localShape(jointHead,sign*.18,.10+footY,footZ,[.112,.072,.225],boot);
+   for(let lace=0;lace<3;lace++)localShape(cube,sign*.18,.168+footY,footZ+.015+lace*.052,[.135,.018,.022],colors.white);
   let shoulder=at(sign*.34,1.54,0),elbow=at(sign*.45,1.25,-legSwing*.38),wrist=at(sign*.47,1.02+lift*.07,-legSwing*.53);
   orb(shoulder,[.125,.125,.125],joint);limb(shoulder,elbow,.18,team);
   orb(elbow,[.095,.095,.095],joint);limb(elbow,wrist,.16,team);
