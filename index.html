@@ -26,16 +26,23 @@ main{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;
 #controlsHelp .help{display:flex;flex-direction:column;gap:9px;font-size:13px}
 #overlay{z-index:6}
 @media(max-width:600px){#gameBar{top:6px;right:6px;gap:4px}#gameBar button{font-size:10px;padding:5px 7px}#hud{left:8px;transform:none;min-width:110px}#controlsHelp{top:75px}#actions{bottom:max(10px,env(safe-area-inset-bottom))}}
+
+#tutorialBanner{position:absolute;z-index:7;left:50%;bottom:12px;transform:translateX(-50%);width:min(430px,65vw);padding:12px 16px;background:#14243eef;border:1px solid #8bb0dc;border-radius:16px;pointer-events:none;text-align:center;box-shadow:0 5px 18px #101b3166}
+#tutorialBanner[hidden]{display:none}#tutorialBanner strong{color:#ffdc65;font-size:13px;letter-spacing:1px}#tutorialText{margin:5px 0 0;font-size:15px}
+.tutorialActive #actions{bottom:105px}.tutorialActive #pad{bottom:105px}.tutorialActive #gameButtons{display:none}
+#slideButton{background:#176f82;border-color:#6cd5df;padding:10px 14px}
+#difficultyRow{display:flex;gap:6px;margin:8px 0 12px}#difficultyRow button{flex:1;padding:9px 6px;font-size:13px}
+@media(max-width:600px){#tutorialBanner{width:74vw;bottom:6px;padding:8px}#tutorialText{font-size:12px}.tutorialActive #actions,.tutorialActive #pad{bottom:90px}#slideButton{padding:7px}}
 </style></head><body class="inMenu"><main>
 
-<div id="arena"><canvas id="view" aria-label="3D soccer field"></canvas><header id="gameBar"><div id="profileBar"><span id="profileName">Player</span><button id="editName">Edit name</button></div><div id="gameButtons"><button id="lockToggle">Shift Lock: Off</button><button id="helpToggle" aria-expanded="false">Controls</button><button id="pause">Pause</button><button id="reset">Menu</button></div></header><aside id="controlsHelp" hidden><div class="help"><span><kbd>W A S D</kbd> / arrows move</span><span><kbd>Space</kbd> / Shoot</span><span><kbd>Shift</kbd> lock · <kbd>V</kbd> sprint</span><span><kbd>Q</kbd> step · <kbd>E</kbd> dash · <kbd>R</kbd> flick</span><span>Drag field to rotate camera</span><span><kbd>P</kbd> pause</span></div></aside>
+<div id="arena"><canvas id="view" aria-label="3D soccer field"></canvas><header id="gameBar"><div id="profileBar"><span id="profileName">Player</span><button id="editName">Edit name</button></div><div id="gameButtons"><button id="lockToggle">Shift Lock: Off</button><button id="helpToggle" aria-expanded="false">Controls</button><button id="pause">Pause</button><button id="reset">Menu</button></div></header><aside id="controlsHelp" hidden><div class="help"><span><kbd>W A S D</kbd> / arrows move</span><span><kbd>Space</kbd> / Shoot</span><span><kbd>Shift</kbd> lock · <kbd>V</kbd> sprint</span><span><kbd>Q</kbd> step · <kbd>E</kbd> dash · <kbd>R</kbd> flick</span><span>Drag field to rotate camera</span><span><kbd>C</kbd> slide tackle</span><span><kbd>P</kbd> pause</span></div></aside>
 <div id="hud"><div class="score"><span class="blue" id="team0">YOU</span> <span id="score">0 : 0</span> <span class="red" id="team1">CPU</span></div><div id="status">FIRST TO 5</div></div>
-<div id="message"></div><div id="nameTags"><span class="nameTag" id="name0" hidden></span><span class="nameTag" id="name1" hidden></span></div><div id="replayBar" hidden>▶ GOAL REPLAY <button id="skipReplay">Skip</button></div><div id="reticle" hidden></div><div id="lockBadge" hidden>SHIFT LOCK</div><div id="pad"><button data-move="w">▲</button><button data-move="a">◀</button><button data-move="s">▼</button><button data-move="d">▶</button></div>
-<div id="charge"><i></i></div><div id="actions"><div id="skillControls"><select id="skillSelect" aria-label="Choose skill move"><option value="step">Stepover</option><option value="dash">Side dash</option><option value="flick">Rainbow flick</option></select><button id="skill">Skill</button></div><button class="shoot" id="shoot">Shoot</button></div>
+<div id="tutorialBanner" hidden><strong id="tutorialCount"></strong><p id="tutorialText"></p></div><div id="message"></div><div id="nameTags"><span class="nameTag" id="name0" hidden></span><span class="nameTag" id="name1" hidden></span></div><div id="replayBar" hidden>▶ GOAL REPLAY <button id="skipReplay">Skip</button></div><div id="reticle" hidden></div><div id="lockBadge" hidden>SHIFT LOCK</div><div id="pad"><button data-move="w">▲</button><button data-move="a">◀</button><button data-move="s">▼</button><button data-move="d">▶</button></div>
+<div id="charge"><i></i></div><div id="actions"><div id="skillControls"><select id="skillSelect" aria-label="Choose skill move"><option value="step">Stepover</option><option value="dash">Side dash</option><option value="flick">Rainbow flick</option></select><button id="skill">Skill</button></div><button id="slideButton">Slide</button><button class="shoot" id="shoot">Shoot</button></div>
 <div id="overlay" hidden><div class="card"><h2 id="title">Paused</h2><p id="desc">Ready when you are.</p><button class="gold" id="play">Resume</button></div></div>
 <div id="menu"><div class="menuPanel"><small>STADIUM EDITION</small><h2>Floppy Football</h2><div class="menuTabs"><button id="tabPlay" class="active">Play</button><button id="tabCustom">Customization</button><button id="tabQueue">Queue</button></div>
 <div id="playPanel"><p>Choose a match mode.</p><div class="modeRow"><button id="botMode" class="selected">Bot mode</button><button id="onlineMode">Online</button></div>
-<div id="botPanel"><button id="enter" class="gold">Play</button></div>
+<div id="botPanel"><label>Bot difficulty</label><div id="difficultyRow"><button data-difficulty="easy">Easy</button><button data-difficulty="medium" class="selected">Medium</button><button data-difficulty="hard">Hard</button></div><small>Goalkeepers stay at the same level.</small><p><button id="enter" class="gold">Play</button></p></div>
 <div id="onlinePanel" hidden><p>Play with another player.</p><button id="hostRoom">Host room</button><input type="text" id="roomCode" placeholder="Room code" maxlength="6" autocomplete="off"><button id="joinRoom">Join room</button><p id="onlineStatus"></p></div></div>
 <div id="customPanel" hidden><p>Player appearance</p>
 <label for="clubSelect">Team</label><select id="clubSelect"></select>
@@ -167,7 +174,7 @@ function field(){
   box([x-side*.13,.59,z],[.07,.12,2.1],colors.white,0,0);}
 }
 let me,cpu,keepers,ball,owner=-1,lock=0,score=[0,0],state='ready',timer=0,clock=0,yaw=0,cam=[0,5,-9],target=[0,1,0],keys={},charging=false,charge=0,drag=null,particles=[],skillCD=0,skillT=0,skillType='',skillSide=1,skillNotice=0,lockOn=false,entryHop=0,stepSound=0,taped=false;
-let celebration=null;
+let celebration=null,tutorial=null,flickMotion=null,cpuThink=0,cpuShotWait=0,lastRemoteSlide=0;
 let viewYaw=0,cameraFocus=null,cameraMode='',cameraOffset=[0,0,0],targetOffset=[0,0,0];
 let online={role:null,code:'',token:'',peer:null},historyFrames=[],replayFrames=[],replayTime=0,recordClock=0,remoteReplay=null,matchCounted=false;
 let mode='bot',remoteTarget=null,netBusy=false,netEpoch=0,peerSeen=false,lastRemoteShot=0,lastRemoteSkill=0,remoteSkillT=0,remoteSkillType='',remoteSkillSide=1;
@@ -197,8 +204,8 @@ const hairstyles=['Bald',' Buzz cut','Crew cut','Short crop','Side part','Slick 
 const bootColors=[['White','#eff7ff'],['Black','#222633'],['Red','#ef3340'],['Blue','#247bff'],['Yellow','#ffd52a'],['Green','#28c76f'],['Pink','#ff65af'],['Orange','#ff8533'],['Purple','#965bff'],['Gold','#d6a632']];
 function validBootColor(c){return typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)}
 function bootRGB(c){if(!validBootColor(c))c='#eff7ff';return [1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255)}
-let profile={name:'',tone:'white',tape:false,club:'anfield',hair:0,kit:10,boot:'#eff7ff',games:0,wins:0,goals:0};
-try{let saved=JSON.parse(localStorage.getItem('floppy-profile-v1')||'null');if(saved)Object.assign(profile,saved);
+let profile={tutorialDone:false,difficulty:'medium',name:'',tone:'white',tape:false,club:'anfield',hair:0,kit:10,boot:'#eff7ff',games:0,wins:0,goals:0};
+try{let saved=JSON.parse(localStorage.getItem('floppy-profile-v1')||'null');if(saved){Object.assign(profile,saved);if(saved.name&&!Object.hasOwn(saved,'tutorialDone'))profile.tutorialDone=true;}
  else profile.tape=localStorage.getItem('floppy-right-tape')==='on';}catch(e){}
 function saveProfile(){try{localStorage.setItem('floppy-profile-v1',JSON.stringify(profile))}catch(e){}
  taped=!!profile.tape;$('tapeToggle').checked=taped;$('profileName').textContent=profile.name||'Player';
@@ -210,7 +217,7 @@ function saveProfile(){try{localStorage.setItem('floppy-profile-v1',JSON.stringi
 function nameGate(){if(state==='play')pause();$('nameInput').value=profile.name;$('nameGate').hidden=false;$('nameInput').focus();}
 $('editName').onclick=nameGate;
 $('nameForm').onsubmit=e=>{e.preventDefault();let name=$('nameInput').value.trim().replace(/\s+/g,' ').slice(0,16);if(!name)return;
- profile.name=name;saveProfile();$('nameGate').hidden=true;sound('select');};
+ profile.name=name;saveProfile();$('nameGate').hidden=true;sound('select');if(!profile.tutorialDone)startTutorial();};
 $('tapeToggle').onchange=()=>{profile.tape=$('tapeToggle').checked;saveProfile();sound('select')};
 $('toneWhite').onclick=()=>{profile.tone='white';saveProfile();sound('select')};
 $('toneBlack').onclick=()=>{profile.tone='black';saveProfile();sound('select')};
@@ -236,7 +243,15 @@ function chooseMode(m){cancelQueue();if(mode!==m&&online.role)stopOnline();mode=
  $('botMode').classList.toggle('selected',m==='bot');$('onlineMode').classList.toggle('selected',m==='online');
  $('botPanel').hidden=m!=='bot';$('onlinePanel').hidden=m!=='online';sound('select');}
 $('botMode').onclick=()=>chooseMode('bot');$('onlineMode').onclick=()=>chooseMode('online');
-$('enter').onclick=()=>{cancelQueue();stopOnline();sound('start');newMatch();entryHop=.85;};
+$('enter').onclick=()=>{cancelQueue();stopOnline();sound('start');if(!profile.tutorialDone){startTutorial();return;}newMatch();entryHop=.85;};
+const difficulties={
+ easy:{speed:4.3,think:.65,steal:.45,slide:0,shot:.45},
+ medium:{speed:5.2,think:.30,steal:1.1,slide:.18,shot:.72},
+ hard:{speed:6.7,think:.12,steal:1.8,slide:.65,shot:.92}
+};
+if(!difficulties[profile.difficulty])profile.difficulty='medium';
+function updateDifficulty(){document.querySelectorAll('[data-difficulty]').forEach(b=>b.classList.toggle('selected',b.dataset.difficulty===profile.difficulty));}
+document.querySelectorAll('[data-difficulty]').forEach(b=>b.onclick=()=>{profile.difficulty=b.dataset.difficulty;saveProfile();updateDifficulty();sound('select')});updateDifficulty();
 function publicProfile(){return {name:profile.name,tone:profile.tone,tape:profile.tape,club:profile.club,hair:profile.hair,kit:profile.kit,boot:profile.boot}}
 function onlineStatus(s){$('onlineStatus').textContent=s}
 async function api(path,data){let r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});let j=await r.json();if(!r.ok||j.error)throw Error(j.error||'Connection failed');return j;}
@@ -290,7 +305,7 @@ function applyRemote(s){if(!s)return;let prevState=state,oldScore=score.slice();
 function guestTick(dt){ageSquash(dt);skillCD=Math.max(0,skillCD-dt);skillT=Math.max(0,skillT-dt);if(skillNotice>0){skillNotice-=dt;if(skillNotice<=0&&state==='play')$('message').textContent='';}if(charging)charge=Math.min(1,charge+dt/1.15);
  if(!remoteTarget)return;let s=remoteTarget,f=1-Math.exp(-18*dt);
  for(let [p,q] of [[me,s.me],[cpu,s.cpu],...keepers.map((k,i)=>[k,s.keepers[i]])]){
-  p.p=mix(p.p,q.p,f);p.dir=norm(mix(p.dir,q.dir,f));for(let k of ['phase','run','tilt','roll','kick','flop','crouch'])p[k]=q[k]??0;}
+  p.p=mix(p.p,q.p,f);p.dir=norm(mix(p.dir,q.dir,f));p.action=q.action;for(let k of ['phase','run','tilt','roll','kick','flop','crouch','slidePose','divePose','diveSide','actionT'])p[k]=q[k]??0;}
  ball.p=mix(ball.p,s.ball.p,f);ball.v=s.ball.v.slice();ball.spin=s.ball.spin;
  ball.q=quatBlend(ball.q||[0,0,0,1],s.ball.q||[0,0,0,1],f);ball.w=(s.ball.w||[0,0,0]).slice();ball.squash=s.ball.squash?{...s.ball.squash}:null;
 }
@@ -335,9 +350,36 @@ $('lockToggle').onclick=()=>{setLock(!lockOn);sound('select')};
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&lockOn)setLock(false,false)});
 document.addEventListener('mousemove',e=>{if(lockOn&&document.pointerLockElement===canvas)yaw-=e.movementX*.0035});
 function actor(x,z,team){return{p:[x,0,z],dir:team===0?[0,0,1]:[0,0,-1],team,phase:0,run:0,stun:0,tilt:0,kick:0,roll:0}}
-function positions(){celebration=null;me=actor(0,-12,0);cpu=actor(0,12,1);keepers=[actor(0,-FZ+1,0),actor(0,FZ-1,1)];for(let k of keepers){k.isKeeper=true;k.dive=0;k.cd=0;k.dx=0;k.dy=0;}ball={p:[0,BR,0],v:[0,0,0],w:[0,0,0],q:[0,0,0,1],squash:null,spin:0};owner=-1;lock=0;charging=false;charge=0;skillCD=0;skillT=0;skillNotice=0;yaw=0;}
+function positions(){celebration=null;flickMotion=null;cpuThink=0;cpuShotWait=0;lastRemoteSlide=online.input?.slide||0;me=actor(0,-12,0);cpu=actor(0,12,1);keepers=[actor(0,-FZ+1,0),actor(0,FZ-1,1)];for(let k of keepers){k.isKeeper=true;k.dive=0;k.cd=0;k.dx=0;k.dy=0;}ball={p:[0,BR,0],v:[0,0,0],w:[0,0,0],q:[0,0,0,1],squash:null,spin:0};owner=-1;lock=0;charging=false;charge=0;skillCD=0;skillT=0;skillNotice=0;yaw=0;}
+const lessons=[
+ ['Move','Use WASD, arrow keys, or the on-screen arrows to move a few steps.'],
+ ['Shoot','Hold Space or the Shoot button, then release to kick.'],
+ ['Skill move','Choose any skill and press Skill, or use Q, E, or R.'],
+ ['Slide tackle','Face the bot and press C or Slide to win the ball.']
+];
+function showLesson(){let [title,text]=lessons[tutorial.step];$('tutorialCount').textContent='TRAINING '+(tutorial.step+1)+' / '+lessons.length+' · '+title;
+ $('tutorialText').textContent=text;}
+function setupLesson(){positions();clearInputs();state='play';let step=tutorial.step;
+ me.p=[0,0,-6];me.dir=[0,0,1];cpu.p=[0,0,10];cpu.dir=[0,0,-1];yaw=0;
+ if(step===0){ball.p=[0,BR,-2];tutorial.origin=me.p.slice();}
+ if(step===1||step===2){owner=0;ball.p=[0,BR,-4.73];}
+ if(step===3){me.p=[0,0,-6];cpu.p=[0,0,-1.5];cpu.dir=[0,0,-1];owner=1;ball.p=[0,BR,-2.77];}
+ tutorial.pending=0;showLesson();}
+function startTutorial(){if(tutorial||profile.tutorialDone)return;stopOnline();tutorial={step:0,pending:0};
+ document.body.classList.remove('inMenu');document.body.classList.add('tutorialActive');
+ $('menu').hidden=true;$('overlay').hidden=true;$('tutorialBanner').hidden=false;setupLesson();}
+function noteTutorial(event){if(!tutorial||tutorial.pending>0)return;
+ let expected=['move','shoot','skill','tackled'][tutorial.step];if(event===expected){tutorial.pending=.85;$('tutorialText').textContent='Nice!';}}
+function tutorialTick(dt){if(!tutorial)return;
+ if(tutorial.step===0&&horiz(me.p,tutorial.origin)>2)noteTutorial('move');
+ if(tutorial.step===3&&me.slideT<=0&&owner!==1&&tutorial.pending<=0){setupLesson();return;}
+ if(tutorial.pending>0){tutorial.pending-=dt;if(tutorial.pending<=0){
+  if(++tutorial.step>=lessons.length){profile.tutorialDone=true;saveProfile();mainMenu();}
+  else setupLesson();
+ }}
+}
 function newMatch(){clearInputs();score=[0,0];particles=[];historyFrames=[];replayFrames=[];replayTime=0;recordClock=0;matchCounted=false;positions();state='play';profile.games++;saveProfile();document.body.classList.remove('inMenu');$('menu').hidden=true;$('overlay').hidden=true;$('pause').disabled=!!online.role;$('pause').textContent='Pause';updateHUD()}
-function mainMenu(){$('controlsHelp').hidden=true;$('helpToggle').setAttribute('aria-expanded','false');clearInputs();stopOnline();state='ready';setLock(false,false);positions();particles=[];entryHop=0;document.body.classList.add('inMenu');$('message').textContent='';$('replayBar').hidden=true;$('overlay').hidden=true;$('menu').hidden=false;$('pause').textContent='Pause';menuTab(false);chooseMode('bot');}
+function mainMenu(){tutorial=null;document.body.classList.remove('tutorialActive');$('tutorialBanner').hidden=true;$('controlsHelp').hidden=true;$('helpToggle').setAttribute('aria-expanded','false');clearInputs();stopOnline();state='ready';setLock(false,false);positions();particles=[];entryHop=0;document.body.classList.add('inMenu');$('message').textContent='';$('replayBar').hidden=true;$('overlay').hidden=true;$('menu').hidden=false;$('pause').textContent='Pause';menuTab(false);chooseMode('bot');}
 function updateHUD(){$('score').textContent=score.join(' : ');$('team0').textContent=localTeam()===0?'YOU':online.role?'OPP':'BLUE';$('team1').textContent=localTeam()===1?'YOU':online.role?'OPP':'CPU';
  $('status').textContent=owner===localTeam()?'● POSSESSION':owner>=0?'OPPONENT POSSESSION':'FIRST TO 5';$('status').style.color=owner===localTeam()?'#ffdb55':'#d6e6f7'}
 function overlay(a,b,c){$('title').textContent=a;$('desc').textContent=b;$('play').textContent=c;$('overlay').hidden=false}
@@ -347,9 +389,9 @@ $('reset').onclick=mainMenu;
 function pause(){if(online.role)return;if(state==='play'){state='pause';setLock(false,false);clearInputs();overlay('Paused','Ready when you are.','Resume');$('pause').textContent='Resume'}else if(state==='pause'){$('play').click()}}
 $('pause').onclick=pause;
 $('helpToggle').onclick=()=>{let panel=$('controlsHelp');panel.hidden=!panel.hidden;$('helpToggle').setAttribute('aria-expanded',String(!panel.hidden));};
-const map={ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d',KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',Space:'shoot',ShiftLeft:'lock',ShiftRight:'lock',KeyV:'shift',KeyP:'pause',KeyQ:'step',KeyE:'dash',KeyR:'flick'};
+const map={ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d',KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',Space:'shoot',ShiftLeft:'lock',ShiftRight:'lock',KeyV:'shift',KeyP:'pause',KeyQ:'step',KeyE:'dash',KeyR:'flick',KeyC:'slide'};
 const heldKeys=new Map(),heldPointers=new Map(),movementKeys=new Set(['w','a','s','d','shift']);
-function down(k){if(keys[k])return;keys[k]=true;if(k==='pause')pause();if(k==='lock')setLock(!lockOn);if(k==='shoot')beginShot();if(['step','dash','flick'].includes(k))useSkill(k)}
+function down(k){if(keys[k])return;keys[k]=true;if(k==='pause')pause();if(k==='lock')setLock(!lockOn);if(k==='shoot')beginShot();if(k==='slide')startSlide(localPlayer(),localTeam());if(['step','dash','flick'].includes(k))useSkill(k)}
 function up(k){keys[k]=false;if(k==='shoot')releaseShot()}
 function clearInputs(){heldKeys.clear();heldPointers.clear();keys={};charging=false;charge=0;drag=null;}
 function releaseInput(k){if(![...heldKeys.values()].some(v=>v.key===k)&&![...heldPointers.values()].includes(k))up(k);}
@@ -375,16 +417,44 @@ $('shoot').onpointerdown=e=>{e.preventDefault();$('shoot').setPointerCapture(e.p
 $('shoot').onpointerup=e=>{e.preventDefault();releaseShot()};
 $('shoot').onpointercancel=()=>{charging=false;charge=0};
 $('skill').onclick=()=>useSkill($('skillSelect').value);
+$('slideButton').onclick=()=>startSlide(localPlayer(),localTeam());
 function sparks(p,col,count=18){for(let i=0;i<count;i++)particles.push({p:add(p,[(Math.random()-.5)*.5,.15,(Math.random()-.5)*.5]),v:[(Math.random()-.5)*3,Math.random()*2.8+.5,(Math.random()-.5)*3],life:.35+Math.random()*.45,c:col})}
 function useSkill(type){if(state!=='play'||owner!==localTeam()||skillCD>0)return;sound('skill');
- skillCD=2.1;skillT=.62;skillType=type;skillSide=keys.a?-1:keys.d?1:(Math.random()<.5?-1:1);skillNotice=.9;
+ skillCD=2.1;skillT=.82;skillType=type;localPlayer().action=type;localPlayer().actionT=.82;noteTutorial('skill');skillSide=keys.a?-1:keys.d?1:(Math.random()<.5?-1:1);skillNotice=.9;
  $('message').textContent=type==='step'?'STEPOVER':type==='dash'?'SIDE DASH':'RAINBOW FLICK';
  if(online.role==='guest'){netInput.skill++;netInput.skillType=type;netInput.side=skillSide;return;}
  sparks(ball.p,type==='flick'?colors.gold:colors.blue);
- if(type==='flick'){owner=-1;lock=.38;ball.v=add(mul(me.dir,3.4),[0,5.1,0]);ball.p[1]=.55;kickSpin(me.dir,3.4,me.dir);squashBall(me.dir,.15);charging=false;}
+ if(type==='flick'){startFlick(me,0);charging=false;}
+}
+// A controlled heel flick carries the ball over the player's head.
+function startFlick(p,id){owner=-1;lock=1;flickMotion={id,t:0,dir:p.dir.slice()};ball.v=[0,0,0];}
+function advanceFlick(dt){let m=flickMotion,p=m.id===0?me:cpu;m.t=Math.min(.82,m.t+dt);let u=m.t/.82;
+ let forward=1.15-1.7*Math.sin(Math.PI*u)+1.65*u;
+ ball.p=add(p.p,mul(m.dir,forward));ball.p[1]=BR+.12+2.48*Math.sin(Math.PI*u);
+ ball.w=mul([m.dir[2],0,-m.dir[0]],-16);rotateBall(ball.w,dt);
+ if(u>=1){ball.v=add(mul(m.dir,5.5),[0,1.1,0]);lock=.12;flickMotion=null;}
+}
+function startSlide(p,id){if(state!=='play'||p.slideCD>0||p.slideT>0||owner===id||flickMotion)return;
+ if(online.role==='guest'&&id===1){netInput.slide=(netInput.slide||0)+1;return;}
+ p.slideT=.78;p.slideCD=2.4;p.slideDir=p.dir.slice();p.slidePose=0;p.slideHit=false;sound('step');noteTutorial('slide');
+}
+function advanceActions(p,dt){p.actionT=Math.max(0,(p.actionT||0)-dt);p.slideCD=Math.max(0,(p.slideCD||0)-dt);}
+function slideMove(p,dt){if(!(p.slideT>0))return false;
+ let u=1-p.slideT/.78;p.slideT=Math.max(0,p.slideT-dt);
+ p.slidePose=smoothStep(u/.18)*(1-smoothStep((u-.62)/.38));
+ p.tilt=-.68*p.slidePose;
+ let speed=10*(1-u)*(1-u)*1.6+1.1;
+ p.p=add(p.p,mul(p.slideDir,speed*dt));p.p[0]=clamp(p.p[0],-FW+.6,FW-.6);p.p[2]=clamp(p.p[2],-FZ+.5,FZ-.5);
+ p.run=0;if(p.slideT<=0){p.slidePose=0;p.tilt=0;}return true;
+}
+function slideContact(p,id,other){if(!(p.slideT>0)||p.slideHit||owner!==1-id)return;
+ let delta=sub(ball.p,p.p),ahead=dot(delta,p.slideDir),side=Math.abs(delta[0]*p.slideDir[2]-delta[2]*p.slideDir[0]);
+ if(ahead>-.35&&ahead<2.25&&side<.85&&ball.p[1]<1.25&&horiz(p.p,other.p)<2.8){
+  p.slideHit=true;acquire(id);lock=.3;charging=false;noteTutorial('tackled');sound('touch');
+ }
 }
 function keeperAI(dt){for(let i=0;i<2;i++){let k=keepers[i],sign=i===0?-1:1,gz=sign*(FZ-1),bp=ball.p;
- k.cd=Math.max(0,k.cd-dt);k.dive=Math.max(0,k.dive-dt);
+ k.cd=Math.max(0,k.cd-dt);
  let vz=owner>=0?(owner===0?me.dir[2]:cpu.dir[2])*5.5:ball.v[2];
  let vx=owner>=0?(owner===0?me.dir[0]:cpu.dir[0])*5.5:ball.v[0];
  let approaching=vz*sign>1&&bp[2]*sign>FZ-17;
@@ -394,10 +464,16 @@ function keeperAI(dt){for(let i=0;i<2;i++){let k=keepers[i],sign=i===0?-1:1,gz=s
  let t=approaching?clamp((gz-bp[2])/vz,0,2):0;
  let predicted=clamp(bp[0]+(approaching?vx*t:0),-GW+.45,GW-.45);
  if(approaching&&!k.miss&&k.reaction<=0&&t<.52&&k.cd<=0&&Math.abs(predicted-k.p[0])>.6){
-  k.dive=.66;k.cd=1.8;k.dx=clamp((predicted-k.p[0])/.4,-8,8);k.dy=clamp(bp[1]+(owner<0?ball.v[1]*t-6.5*t*t:0),.3,2.2);
+  k.dive=.66;k.diveDuration=.66;k.cd=1.8;k.dx=clamp((predicted-k.p[0])/.4,-8,8);k.diveSide=Math.sign(k.dx*k.dir[2]);k.dy=clamp(bp[1]+(owner<0?ball.v[1]*t-6.5*t*t:0),.3,2.2);
  }
- if(k.dive>0){k.p[0]=clamp(k.p[0]+k.dx*dt,-GW+.1,GW-.1);k.roll=-Math.sign(k.dx*k.dir[2])*Math.sin(k.dive/.66*Math.PI)*1.28;}
- else{k.roll*=Math.exp(-9*dt);let track=approaching&&!k.miss?predicted:clamp(bp[0]*.32,-GW+.7,GW-.7);let speed=k.reaction>0?0:3.0;k.p[0]+=clamp(track-k.p[0],-speed*dt,speed*dt);}
+ if(k.dive>0){
+  let duration=k.diveDuration||.66,u=1-k.dive/duration,next=Math.min(1,u+dt/duration);
+  // Ease the push-off and the landing while keeping the same total reach.
+  let travel=smoothStep(next)-smoothStep(u);
+  k.p[0]=clamp(k.p[0]+k.dx*duration*travel,-GW+.1,GW-.1);
+  k.divePose=smoothStep(next/.23)*(1-smoothStep((next-.64)/.36));
+  k.roll=-(k.diveSide||0)*1.28*k.divePose;k.dive=Math.max(0,k.dive-dt);
+ }else{k.divePose=0;k.roll*=Math.exp(-12*dt);let track=approaching&&!k.miss?predicted:clamp(bp[0]*.32,-GW+.7,GW-.7);let speed=k.reaction>0?0:3.0;k.p[0]+=clamp(track-k.p[0],-speed*dt,speed*dt);}
  k.p[2]=gz;k.dir=[0,0,-sign];
  // The keeper's reach increases during a dive.
  let reach=k.dive>0?1.2: .77,high=k.dive>0?2.24:2.03;
@@ -407,7 +483,7 @@ function keeperAI(dt){for(let i=0;i<2;i++){let k=keepers[i],sign=i===0?-1:1,gz=s
   owner=-1;lock=.65;ball.p=[k.p[0],Math.max(.45,Math.min(bp[1],1.8)),gz-sign*.9];
   ball.v=[clamp((bp[0]-k.p[0])*4+(Math.random()-.5)*3,-8,8),3.8,-sign*(8+Math.random()*3)];
  ball.w=[-sign*15,0,0];squashBall([0,0,sign],.17);
-  k.cd=1.55;k.saved=true;k.dive=.45;k.dx=clamp(ball.v[0],-8,8);charging=false;
+  k.cd=1.55;k.saved=true;k.dive=.45;k.diveDuration=.45;k.dx=clamp(ball.v[0],-8,8);k.diveSide=Math.sign(k.dx*k.dir[2]);charging=false;
    sparks(ball.p,colors.gold,24);sound('save');$('message').textContent='SAVE!';skillNotice=.75;updateHUD();
  }
  if(k.cd<1.05)k.saved=false;
@@ -469,7 +545,7 @@ function freeBallStep(dt){
   rotateBall(ball.w,h);
  }
 }
-function shoot(p,id,power,aim=null){let dir=aim?norm([aim[0],0,aim[2]]):shotDirection(p,id);owner=-1;lock=.75;p.kick=.28;ball.p=add(p.p,mul(dir,1.35));ball.p[1]=.55;let speed=16+14*clamp(power,0,1);ball.v=[dir[0]*speed,3.2+4*power,dir[2]*speed];
+function shoot(p,id,power,aim=null){if(id===0)noteTutorial('shoot');let dir=aim?norm([aim[0],0,aim[2]]):shotDirection(p,id);owner=-1;lock=.75;p.kick=.28;ball.p=add(p.p,mul(dir,1.35));ball.p[1]=.55;let speed=16+14*clamp(power,0,1);ball.v=[dir[0]*speed,3.2+4*power,dir[2]*speed];
  kickSpin(dir,speed,p.dir);squashBall(dir,.28);charging=false;charge=0;if(id===localTeam())sound('kick');}
 function acquire(id){let prev=owner;owner=id;lock=0;ball.v=[0,0,0];ball.w=[0,0,0];if(id===1)cpu.kick=0;if(id===0&&prev!==0)sound('touch')}
 function celebrate(id){sound('goal');owner=-1;score[id]++;state='goal';timer=.35;
@@ -509,7 +585,7 @@ function celebrationTick(dt){
   else finishGoal();
  }
 }
-function move(p,dir,speed,dt){if(p.stun>0){p.stun-=dt;p.tilt=Math.sin(clamp((.6-p.stun)/.6,0,1)*Math.PI)*1.48;speed*=.22}else p.tilt*=Math.exp(-8*dt);
+function move(p,dir,speed,dt){if(slideMove(p,dt))return;if(p.stun>0){p.stun-=dt;p.tilt=Math.sin(clamp((.6-p.stun)/.6,0,1)*Math.PI)*1.48;speed*=.22}else p.tilt*=Math.exp(-8*dt);
  if(Math.hypot(dir[0],dir[2])>.01){p.dir=norm(mix(p.dir,dir,1-Math.exp(-15*dt)));p.p=add(p.p,mul(dir,speed*dt));p.phase+=dt*speed*2.5;p.run= Math.min(1,p.run+dt*9)}else p.run=Math.max(0,p.run-dt*6);
  p.p[0]=clamp(p.p[0],-FW+.6,FW-.6);p.p[2]=clamp(p.p[2],-FZ+.5,FZ-.5);p.kick=Math.max(0,p.kick-dt);
 }
@@ -526,6 +602,7 @@ function tick(dt){clock+=dt;
  if(skillNotice>0){skillNotice-=dt;if(skillNotice<=0)$('message').textContent='';}
  if(charging)charge=Math.min(1,charge+dt/1.15);
  let x=(keys.d?1:0)-(keys.a?1:0),z=(keys.w?1:0)-(keys.s?1:0),c=Math.cos(yaw),s=Math.sin(yaw);
+ advanceActions(me,dt);advanceActions(cpu,dt);
  let dir=norm([-x*c+z*s,0,z*c+x*s]);move(me,dir,(keys.shift?9:6.2)*(skillT>0&&skillType==='step'?1.3:1),dt);
  if(lockOn)me.dir=[s,0,c];
  if(me.run>.55&&stepSound<=0){sound('step');stepSound=keys.shift?.21:.29;}
@@ -534,6 +611,7 @@ function tick(dt){clock+=dt;
   if(Math.random()<dt*45)sparks(me.p,colors.gold,2);}
  if(online.role==='host'){
   let input=online.input||{},d=input.dir;
+  if(input.slide!==undefined&&input.slide!==lastRemoteSlide){lastRemoteSlide=input.slide;startSlide(cpu,1);}
   if(!Array.isArray(d)||d.length!==3||!d.every(Number.isFinite))d=[0,0,0];
   move(cpu,norm([d[0],0,d[2]]),input.sprint?9:6.2,dt);
   if(input.lock&&Array.isArray(input.aim)&&input.aim.every(Number.isFinite))cpu.dir=norm([input.aim[0],0,input.aim[2]]);
@@ -541,30 +619,41 @@ function tick(dt){clock+=dt;
    if(owner===1&&Array.isArray(input.shotAim)&&input.shotAim.every(Number.isFinite))shoot(cpu,1,clamp(Number(input.power)||0,0,1),input.shotAim);}
   if(input.skill!==undefined&&input.skill!==lastRemoteSkill){lastRemoteSkill=input.skill;
    if(owner===1&&remoteSkillT<=0){remoteSkillType=input.skillType;remoteSkillSide=input.side===-1?-1:1;remoteSkillT=.62;
-    if(remoteSkillType==='flick'){owner=-1;lock=.38;ball.v=add(mul(cpu.dir,3.4),[0,5.1,0]);ball.p[1]=.55;kickSpin(cpu.dir,3.4,cpu.dir);squashBall(cpu.dir,.15);}}}
+    cpu.action=remoteSkillType;cpu.actionT=.82;if(remoteSkillType==='flick')startFlick(cpu,1);}}
   remoteSkillT=Math.max(0,remoteSkillT-dt);
   if(remoteSkillT>0&&remoteSkillType!=='flick'){let right=[-cpu.dir[2],0,cpu.dir[0]],amount=remoteSkillType==='dash'?remoteSkillSide*9:Math.sin(remoteSkillT*32)*2.5;
    cpu.p=add(cpu.p,mul(right,amount*dt));cpu.p[0]=clamp(cpu.p[0],-FW+.6,FW-.6);cpu.p[2]=clamp(cpu.p[2],-FZ+.5,FZ-.5);}
- }else{
+ }else if(!tutorial){
   let targetCPU=owner===1?[0,0,-FZ]:owner===0?add(me.p,mul(me.dir,1.1)):ball.p;
-  let cd=flatDir(cpu.p,targetCPU),dist=horiz(cpu.p,targetCPU);
-  move(cpu,dist>.6?cd:[0,0,0],owner===1?5.1:5.2,dt);
+  let level=difficulties[profile.difficulty];cpuThink-=dt;
+  if(cpuThink<=0){cpuThink=level.think;cpu.targetDir=flatDir(cpu.p,targetCPU);}
+  let dist=horiz(cpu.p,targetCPU);
+  if(owner===0&&dist<3.7&&dist>1.6&&Math.random()<level.slide*dt)startSlide(cpu,1);
+  move(cpu,dist>.6?(cpu.targetDir||flatDir(cpu.p,targetCPU)):[0,0,0],level.speed,dt);
  }
  if(horiz(me.p,cpu.p)<.92){let sep=flatDir(cpu.p,me.p);me.p=add(me.p,mul(sep,dt*3));cpu.p=add(cpu.p,mul(sep,-dt*3));
-  if(owner===0&&skillT<=0&&Math.random()<dt*(keys.shift?1.1:1.8)){owner=1;me.stun=.6;lock=.35;charging=false} }
- if(owner===1&&horiz(me.p,cpu.p)<1.25&&lock<=0){acquire(0);cpu.stun=.5;lock=.35}
- if(owner===0&&skillT<=0&&horiz(cpu.p,ball.p)<.85&&lock<=0){acquire(1);me.stun=.5;charging=false;lock=.35}
- if(!online.role&&owner===1&&cpu.p[2]<-FZ+15&&lock<=0)shoot(cpu,1,.72);
+  if(!tutorial&&owner===0&&skillT<=0&&Math.random()<dt*(online.role?1.8:difficulties[profile.difficulty].steal)*(keys.shift?.65:1)){owner=1;me.stun=.6;lock=.35;charging=false} }
+ slideContact(me,0,cpu);slideContact(cpu,1,me);
+ if(!tutorial&&owner===1&&horiz(me.p,cpu.p)<1.25&&lock<=0){acquire(0);cpu.stun=.5;lock=.35}
+ if(!tutorial&&owner===0&&skillT<=0&&horiz(cpu.p,ball.p)<.85&&lock<=0){acquire(1);me.stun=.5;charging=false;lock=.35}
+ if(!online.role&&!tutorial&&owner===1&&cpu.p[2]<-FZ+15&&lock<=0){
+  let level=difficulties[profile.difficulty];cpuShotWait+=dt;
+  if(cpuShotWait>level.think*1.5){
+   let spread=profile.difficulty==='easy'?2.8:profile.difficulty==='hard'?.55:1.4;
+   let goalX=(Math.random()<.5?-1:1)*(GW-.9)+(Math.random()-.5)*spread;
+   shoot(cpu,1,level.shot,flatDir(cpu.p,[clamp(goalX,-GW+.35,GW-.35),0,-FZ-1]));cpuShotWait=0;
+  }
+ }else cpuShotWait=0;
  if(owner>=0){let p=owner===0?me:cpu;let front=add(p.p,mul(p.dir,1.27));front[1]=BR+Math.max(0,Math.sin(clock*15))*.065;
   let prev=ball.p.slice();ball.p=mix(ball.p,front,1-Math.exp(-24*dt));
   let vel=mul(sub(ball.p,prev),1/Math.max(dt,.001));ball.w=[vel[2]/BR*.65,0,-vel[0]/BR*.65];rotateBall(ball.w,dt);
  }else{
-  freeBallStep(dt);
+  if(flickMotion)advanceFlick(dt);else freeBallStep(dt);
   for(let [id,p] of [[0,me],[1,cpu]])if(lock<=0&&horiz(p.p,ball.p)<1.15&&ball.p[1]<1.8){acquire(id);break}
  }
  keeperAI(dt);
  if(Math.abs(ball.p[2])>=FZ){if(Math.abs(ball.p[0])<GW-.16&&ball.p[1]<GH){celebrate(ball.p[2]>0?0:1)}else{ball.p[2]=clamp(ball.p[2],-FZ+.05,FZ-.05);wallBounce(2,.72);if(owner>=0){owner=-1;lock=.25}}}
- updateHUD();
+ tutorialTick(dt);updateHUD();
 }
 const hairCaps=new Map();
 function hairCap(style){
@@ -626,17 +715,22 @@ function drawKitNumber(number,col,shape){
   for(let s of segments[Number(n)]){let [dx,dy,w,h]=coords[s];shape(cube,x+dx,1.36+dy,-.24,[w,h,.025],col);}});
 }
 function character(p){let look=appearance(p),club=clubs.find(c=>c.id===look.club)||clubs[0];
- let d=p.dir,r=[d[2],0,-d[0]],hop=p===me&&entryHop>0?Math.sin((1-entryHop/.85)*Math.PI)*.95:0,flop=p.flop||0,crouch=p.crouch||0,base=add(p.p,[0,hop+flop*.17,0]),team=p.isKeeper?[.12,.79,.59]:club.main;
+ let slide=p.slidePose||0,dive=p.divePose||0,action=p.actionT>0?Math.sin(Math.PI*clamp(1-p.actionT/.82,0,1)):0;
+ let d=p.dir,r=[d[2],0,-d[0]],hop=p===me&&entryHop>0?Math.sin((1-entryHop/.85)*Math.PI)*.95:0,flop=p.flop||0,crouch=p.crouch||0,base=add(p.p,[0,hop+flop*.17-slide*.54,0]),team=p.isKeeper?[.12,.79,.59]:club.main;
  flat([base[0],.035,base[2]],.82,colors.shadow);
  if(p===localPlayer())draw(ring,model([base[0],.045,base[2]],[.91,1,.91]),p.team===0?colors.blue:colors.red,0);
- let ct=Math.cos(p.tilt),st=Math.sin(p.tilt),cr=Math.cos(p.roll||0),sr=Math.sin(p.roll||0);
+ let kickPose=p.kick>0?Math.sin(Math.PI*clamp(1-p.kick/.28,0,1)):0;
+ let tilt=(p.tilt||0)+(p.action==='flick'?.18:p.action==='step'?.09:0)*action+kickPose*.16;
+ let ct=Math.cos(tilt),st=Math.sin(tilt),cr=Math.cos(p.roll||0),sr=Math.sin(p.roll||0);
  let worldLocal=(x,y,z)=>add(p.p,add(mul(r,x),add([0,y,0],mul(d,z))));
  let at=(x,y,z)=>{let upper=Math.max(0,y-.85),zz=z+upper*p.run*.16+crouch*Math.max(0,y-.75)*.18,yy0=y+upper*Math.abs(Math.sin(p.phase*2))*.035*p.run-crouch*Math.min(y,.85)*.28;
   let xx=x*cr-yy0*sr,yy=x*sr+yy0*cr;return add(base,add(mul(r,xx),add([0,yy*ct-zz*st,0],mul(d,yy*st+zz*ct))))};
  let localShape=(shape,x,y,z,size,col)=>{let o=at(0,0,0),ex=mul(sub(at(1,0,0),o),size[0]),ey=mul(sub(at(0,1,0),o),size[1]),ez=mul(sub(at(0,0,1),o),size[2]);draw(shape,basis(at(x,y,z),ex,ey,ez),col)};
  // Counter-rotate the neck so the face stays lifted during the slide.
  let headAngle=(p.tilt||0)*flop*.80,hc=Math.cos(headAngle),hs=Math.sin(headAngle);
- let headAt=(x,y,z)=>at(x,1.70+(y-1.70)*hc+z*hs,-(y-1.70)*hs+z*hc);
+ let hr=(p.roll||0)*dive*.55,hrc=Math.cos(hr),hrs=Math.sin(hr);
+ let headAt=(x,y,z)=>{let xx=x*hrc+(y-1.70)*hrs,yy=-(x)*hrs+(y-1.70)*hrc;
+  return at(xx,1.70+yy*hc+z*hs,-yy*hs+z*hc);};
  function headShape(shape,x,y,z,size,col){let o=headAt(0,0,0),ex=mul(sub(headAt(1,0,0),o),size[0]),ey=mul(sub(headAt(0,1,0),o),size[1]),ez=mul(sub(headAt(0,0,1),o),size[2]);draw(shape,basis(headAt(x,y,z),ex,ey,ez),col);}
  let darkTone=appearance(p).tone==='black',swing=Math.sin(p.phase)*p.run,joint=[.78,.88,1],face=darkTone?[.49,.30,.19]:[.97,.74,.59],ink=[.07,.10,.18];
  function limb(a,b,w,col){let v=sub(b,a),len=Math.hypot(...v),y=norm(v),x=norm(cross(Math.abs(y[1])>.9?[1,0,0]:[0,1,0],y)),z=cross(x,y);draw(limbShape,basis(mix(a,b,.5),mul(x,w),mul(y,len),mul(z,w)),col)}
@@ -655,24 +749,43 @@ function character(p){let look=appearance(p),club=clubs.find(c=>c.id===look.club
  for(let j=0;j<=8;j++){let x=(j-4)*.016,y=1.905+Math.pow((j-4)/4,2)*.038;
   headShape(sphere,x,y,.317,[.019,.019,.018],ink);}
  for(let sign of [-1,1]){
-  let legSwing=swing*sign,lift=Math.max(0,Math.cos(p.phase)*sign)*p.run,kick=p.kick>0?Math.sin(p.kick/.28*Math.PI)*.95:0;
+  let trick=p.action==='step'?action:0,legSwing=swing*sign,lift=Math.max(0,Math.cos(p.phase)*sign)*p.run,kick=sign===1?kickPose*1.10:0;
   let hip=at(sign*.17,.86,0),knee=mix(at(sign*.18,.48+lift*.10,legSwing*.31+lift*.09+kick*.35+crouch*.22),worldLocal(sign*.19,.25,.49),flop);
+  knee=mix(knee,worldLocal(sign*.18,sign===1?.23:.32,sign===1?.64:.04),slide);
+  knee=add(knee,mul(r,sign*trick*.22));
   let ankle=mix(at(sign*.18,.14+lift*.18,legSwing*.61+kick*.9),worldLocal(sign*.20,.15,.12),flop);
+  ankle=mix(ankle,worldLocal(sign*.18,.13,sign===1?1.02:-.20),slide);
+  ankle=add(ankle,add(mul(r,sign*trick*.40),[0,trick*.13,0]));
   orb(hip,[.115,.115,.115],joint);limb(hip,knee,.225,team);
   orb(knee,[.115,.115,.115],joint);limb(knee,ankle,.19,team);orb(ankle,[.09,.09,.09],joint);
    let boot=p.isKeeper?colors.gold:bootRGB(look.boot),footY=lift*.18,footZ=legSwing*.61+kick*.9+.09;
-   let footPoint=(x,y,z)=>mix(at(x,y,z),worldLocal(x+sign*.02,.10+(y-.10)*.65-(z-footZ)*.45,.12-(z-footZ)*.85),flop);
+   let footPoint=(x,y,z)=>{
+    let a=mix(at(x,y,z),worldLocal(x+sign*.02,.10+(y-.10)*.65-(z-footZ)*.45,.12-(z-footZ)*.85),flop);
+    a=add(a,add(mul(r,sign*trick*.40),[0,trick*.13,0]));
+    return mix(a,worldLocal(x,.10+(y-.10)*.65,(sign===1?1.02:-.20)+(z-footZ)),slide);
+   };
    function footShape(shape,x,y,z,size,col){let o=footPoint(0,0,0),ex=mul(sub(footPoint(1,0,0),o),size[0]),ey=mul(sub(footPoint(0,1,0),o),size[1]),ez=mul(sub(footPoint(0,0,1),o),size[2]);draw(shape,basis(footPoint(x,y,z),ex,ey,ez),col);}
    footShape(jointHead,sign*.18,.037+footY,footZ,[.118,.037,.235],boot.map(c=>c*.40));
    footShape(jointHead,sign*.18,.10+footY,footZ,[.112,.072,.225],boot);
    for(let lace=0;lace<3;lace++)footShape(cube,sign*.18,.168+footY,footZ+.015+lace*.052,[.135,.018,.022],colors.white);
   let shoulder=at(sign*.34,1.54,0),elbow=mix(at(sign*.45,1.25,-legSwing*.38),worldLocal(sign*.49,.24,1.72),flop),wrist=mix(at(sign*.47,1.02+lift*.07,-legSwing*.53),worldLocal(sign*.53,.14,2.07),flop);
+  elbow=mix(elbow,worldLocal(sign*.53,.26,-.30),slide);
+  wrist=mix(wrist,worldLocal(sign*.62,.13,-.58),slide);
+  if(dive){let side=p.diveSide||0;
+   elbow=mix(elbow,worldLocal(side*1.25+sign*.16,.46,.32),dive);
+   wrist=mix(wrist,worldLocal(side*1.91+sign*.12,.28,.48),dive);
+  }
+  if(action&&p.action==='flick'){elbow=add(elbow,[0,action*.14,0]);}
+  if(action&&p.action==='dash'){wrist=add(wrist,mul(r,sign*action*.20));}
+  wrist=add(wrist,add(mul(r,sign*kickPose*.12),mul(d,-sign*kickPose*.24)));
   orb(shoulder,[.125,.125,.125],joint);limb(shoulder,elbow,.18,team);
   orb(elbow,[.095,.095,.095],joint);limb(elbow,wrist,.16,team);
-  orb(wrist,[.075,.075,.075],joint);orb(mix(at(sign*.47,.94+lift*.07,-legSwing*.53),worldLocal(sign*.53,.12,2.18),flop),p.isKeeper?[.18,.18,.18]:[.10,.13,.10],p.isKeeper?colors.gold:face);
+  orb(wrist,[.075,.075,.075],joint);
+  let hand=add(wrist,mul(norm(sub(wrist,elbow)),.10));
+  orb(hand,p.isKeeper?[.18,.18,.18]:[.10,.13,.10],p.isKeeper?colors.gold:face);
   if(!p.isKeeper&&appearance(p).tape&&sign===-1){
    limb(mix(elbow,wrist,.57),mix(elbow,wrist,.96),.175,[.98,.98,.94]);
-   localShape(jointHead,sign*.47,.985+lift*.07,-legSwing*.53,[.115,.105,.11],[1,1,.96]);
+   orb(hand,[.115,.105,.11],[1,1,.96]);
   }
  }
  if(p===localPlayer()){flat([base[0],2.48,base[2]],.10,colors.gold)}
@@ -747,6 +860,6 @@ function renderScene(dt){
 function render(dt){if(state==='replay'){let f=replayFrame();if(f){let old={me,cpu,keepers,ball,owner};
   ({me,cpu,keepers,ball,owner}=f);renderScene(dt);({me,cpu,keepers,ball,owner}=old);return;}}
  renderScene(dt);}
-positions();updateHUD();let last=0;
+positions();updateHUD();if(profile.name&&!profile.tutorialDone)setTimeout(startTutorial,0);let last=0;
 function frame(ms){let elapsed=last?Math.max(0,(ms-last)/1000):0;last=ms;tick(Math.min(.04,elapsed));render(Math.min(.1,elapsed));requestAnimationFrame(frame)}requestAnimationFrame(frame);
 </script></body></html>
