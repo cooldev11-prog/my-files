@@ -357,7 +357,7 @@ function character(p){let d=p.dir,r=[d[2],0,-d[0]],hop=p===me&&entryHop>0?Math.s
  let at=(x,y,z)=>{let upper=Math.max(0,y-.85),zz=z+upper*p.run*.16,yy0=y+upper*Math.abs(Math.sin(p.phase*2))*.035*p.run;
   let xx=x*cr-yy0*sr,yy=x*sr+yy0*cr;return add(base,add(mul(r,xx),add([0,yy*ct-zz*st,0],mul(d,yy*st+zz*ct))))};
  let localShape=(shape,x,y,z,size,col)=>{let o=at(0,0,0),ex=mul(sub(at(1,0,0),o),size[0]),ey=mul(sub(at(0,1,0),o),size[1]),ez=mul(sub(at(0,0,1),o),size[2]);draw(shape,basis(at(x,y,z),ex,ey,ez),col)};
- let darkTone=appearance(p).tone==='black',swing=Math.sin(p.phase)*p.run,joint=[.78,.88,1],face=darkTone?[.19,.20,.25]:[.86,.92,1],ink=darkTone?[.91,.94,1]:[.07,.10,.18];
+ let darkTone=appearance(p).tone==='black',swing=Math.sin(p.phase)*p.run,joint=[.78,.88,1],face=darkTone?[.49,.30,.19]:[.97,.74,.59],ink=[.07,.10,.18];
  function limb(a,b,w,col){let v=sub(b,a),len=Math.hypot(...v),y=norm(v),x=norm(cross(Math.abs(y[1])>.9?[1,0,0]:[0,1,0],y)),z=cross(x,y);draw(limbShape,basis(mix(a,b,.5),mul(x,w),mul(y,len),mul(z,w)),col)}
  // Tapered torso, separate pelvis and white mechanical joints.
  localShape(torsoShape,0,1.32,0,[.76,.64,.91],team);
@@ -367,7 +367,7 @@ function character(p){let d=p.dir,r=[d[2],0,-d[0]],hop=p===me&&entryHop>0?Math.s
  localShape(jointHead,0,2.02,0,[.36,.34,.32],face);
  for(let s of [-1,1]){
   localShape(sphere,s*.125,2.04,.309,[.061,.092,.035],ink);
-  localShape(sphere,s*.125-.017,2.073,.337,[.018,.023,.012],darkTone?colors.dark:colors.white);
+  localShape(sphere,s*.125-.017,2.073,.337,[.018,.023,.012],colors.white);
  }
  for(let j=0;j<=8;j++){let x=(j-4)*.016,y=1.905+Math.pow((j-4)/4,2)*.038;
   localShape(sphere,x,y,.317,[.019,.019,.018],ink);}
@@ -381,7 +381,7 @@ function character(p){let d=p.dir,r=[d[2],0,-d[0]],hop=p===me&&entryHop>0?Math.s
   let shoulder=at(sign*.34,1.54,0),elbow=at(sign*.45,1.25,-legSwing*.38),wrist=at(sign*.47,1.02+lift*.07,-legSwing*.53);
   orb(shoulder,[.125,.125,.125],joint);limb(shoulder,elbow,.18,team);
   orb(elbow,[.095,.095,.095],joint);limb(elbow,wrist,.16,team);
-  orb(wrist,[.075,.075,.075],joint);orb(at(sign*.47,.94+lift*.07,-legSwing*.53),p.isKeeper?[.18,.18,.18]:[.10,.13,.10],p.isKeeper?colors.gold:joint);
+  orb(wrist,[.075,.075,.075],joint);orb(at(sign*.47,.94+lift*.07,-legSwing*.53),p.isKeeper?[.18,.18,.18]:[.10,.13,.10],p.isKeeper?colors.gold:face);
   if(!p.isKeeper&&appearance(p).tape&&sign===-1){
    limb(mix(elbow,wrist,.57),mix(elbow,wrist,.96),.175,[.98,.98,.94]);
    localShape(jointHead,sign*.47,.985+lift*.07,-legSwing*.53,[.115,.105,.11],[1,1,.96]);
