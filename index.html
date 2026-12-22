@@ -123,6 +123,19 @@ function footballPanels(){
  return groups.map(mesh);
 }
 const footballSurfaces=footballPanels();
+// Wrist and hand tape are separate fitted surfaces in wrist coordinates.
+function tapeSurface(rows,partial){
+ let vertices=[],N=32;
+ function point(i,j){let [y,r,angle]=rows[i],a=partial?(j/N*2-1)*angle:j/N*2*Math.PI;
+  return [[Math.cos(a)*r,y,Math.sin(a)*r],[Math.cos(a),0,Math.sin(a)]];}
+ for(let i=0;i<rows.length-1;i++)for(let j=0;j<N;j++){
+  let a=point(i,j),b=point(i+1,j),c=point(i+1,j+1),d=point(i,j+1);
+  for(let [p,n] of [a,b,c,a,c,d])vertices.push(...p,...n);
+ }
+ return mesh(vertices);
+}
+const wristWrap=tapeSurface([[-.16,.096],[-.14,.116],[-.08,.116],[-.02,.112],[.025,.108]],false);
+const handWrap=tapeSurface([[.008,.110,.72],[.045,.110,1.10],[.10,.112,1.18],[.15,.103,1.08],[.185,.088,.85]],true);
 const jointHead=roundedHeadMesh();
 const torsoShape=profileMesh([[-.5,.25,.14],[-.43,.28,.16],[-.1,.32,.19],[.30,.45,.21],[.44,.40,.19],[.5,.30,.14]]);
 const limbShape=profileMesh([[-.5,.32,.32],[-.44,.46,.46],[-.28,.5,.5],[.28,.46,.46],[.44,.40,.40],[.5,.28,.28]]);
@@ -781,12 +794,16 @@ function character(p){let look=appearance(p),club=clubs.find(c=>c.id===look.club
   orb(shoulder,[.125,.125,.125],joint);limb(shoulder,elbow,.18,team);
   orb(elbow,[.095,.095,.095],joint);limb(elbow,wrist,.16,team);
   orb(wrist,[.075,.075,.075],joint);
-  let hand=add(wrist,mul(norm(sub(wrist,elbow)),.10));
-  orb(hand,p.isKeeper?[.18,.18,.18]:[.10,.13,.10],p.isKeeper?colors.gold:face);
+  let arm=norm(sub(wrist,elbow)),hand=add(wrist,mul(arm,.10));
   if(!p.isKeeper&&appearance(p).tape&&sign===-1){
-   limb(mix(elbow,wrist,.57),mix(elbow,wrist,.96),.175,[.98,.98,.94]);
-   orb(hand,[.115,.105,.11],[1,1,.96]);
-  }
+   // Orient the wrap along the forearm and around the back of the right hand.
+   let outward=mul(r,-1),side=norm(sub(outward,mul(arm,dot(outward,arm))));
+   if(Math.hypot(...side)<.1)side=norm(cross(arm,d));
+   let back=norm(cross(side,arm));
+   draw(sphere,basis(hand,mul(side,.10),mul(arm,.13),mul(back,.10)),face);
+   let wrap=basis(wrist,side,arm,back);
+   draw(wristWrap,wrap,[.98,.98,.94]);draw(handWrap,wrap,[.98,.98,.94]);
+  }else orb(hand,p.isKeeper?[.18,.18,.18]:[.10,.13,.10],p.isKeeper?colors.gold:face);
  }
  if(p===localPlayer()){flat([base[0],2.48,base[2]],.10,colors.gold)}
 }
