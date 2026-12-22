@@ -5,15 +5,50 @@ const crypto = require('node:crypto');
 
 const page = fs.readFileSync(path.join(__dirname, 'index.html'));
 const rooms = new Map();
+const tickets = new Map();
+const clubs = ['anfield','city','manchester','lionheart','birds','bees','giants'];
 const id = () => crypto.randomBytes(16).toString('hex');
 const profile = p => ({
   name: String(p?.name || 'Player').trim().slice(0, 16) || 'Player',
   tone: p?.tone === 'black' ? 'black' : 'white',
-  tape: p?.tape === true
+  tape: p?.tape === true,
+  club: clubs.includes(p?.club) ? p.club : 'anfield',
+  hair: Number.isInteger(p?.hair) && p.hair >= 0 && p.hair < 40 ? p.hair : 0,
+  kit: Number.isInteger(p?.kit) && p.kit >= 0 && p.kit <= 99 ? p.kit : 10
 });
 function route(pathname, data) {
   const now = Date.now();
   for (const [code, room] of rooms) if (now - room.updated > 120000) rooms.delete(code);
+  for (const [key, t] of tickets) if (now - t.seen > (t.result ? 60000 : 20000)) tickets.delete(key);
+  if (pathname === '/api/queue') {
+    const key = id(), player = profile(data.profile);
+    const waiting = [...tickets.values()].find(t => !t.result);
+    const ticket = { player, seen: now, result: null };
+    if (waiting) {
+      let code;
+      do { code = id().slice(0, 6).toUpperCase(); } while (rooms.has(code));
+      const room = { host: id(), guest: id(), hostProfile: waiting.player, guestProfile: player,
+        hostSeen: now, guestSeen: now, updated: now, input: null, snapshot: null };
+      rooms.set(code, room);
+      waiting.result = { role: 'host', code, token: room.host, peer: player };
+      ticket.result = { role: 'guest', code, token: room.guest, peer: waiting.player };
+      waiting.seen = now;
+    }
+    tickets.set(key, ticket);
+    return [200, { ticket: key }];
+  }
+  if (pathname === '/api/queue-status' || pathname === '/api/queue-cancel') {
+    const t = tickets.get(data.ticket);
+    if (!t) return [404, { error: 'Queue expired. Please queue again.' }];
+    if (pathname === '/api/queue-cancel') {
+      if (t.result) rooms.delete(t.result.code);
+      tickets.delete(data.ticket);
+      return [200, { ok: true }];
+    }
+    t.seen = now;
+    if (t.result) { tickets.delete(data.ticket); return [200, { match: t.result }]; }
+    return [200, { match: null }];
+  }
   if (pathname === '/api/create') {
     let code;
     do { code = id().slice(0, 6).toUpperCase(); } while (rooms.has(code));
