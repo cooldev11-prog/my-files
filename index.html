@@ -308,13 +308,10 @@ function releaseInput(k){if(![...heldKeys.values()].some(v=>v.key===k)&&![...hel
 window.addEventListener('keydown',e=>{let k=map[e.code];if((e.metaKey||e.ctrlKey)&&k!=='shift')return;
  if(k&&(state==='play'||(state==='pause'&&k==='pause'))){e.preventDefault();
   if(e.repeat&&!movementKeys.has(k)&&!heldKeys.has(e.code))return;
-  heldKeys.set(e.code,{key:k,seen:performance.now()});down(k);
+  heldKeys.set(e.code,{key:k});down(k);
  }},true);
 window.addEventListener('keyup',e=>{let held=heldKeys.get(e.code);if(!held)return;
  heldKeys.delete(e.code);releaseInput(held.key);},true);
-function expireMovementKeys(now){for(let [code,held] of heldKeys){
- if(movementKeys.has(held.key)&&now-held.seen>1800){heldKeys.delete(code);releaseInput(held.key);}
-}}
 window.addEventListener('blur',()=>{clearInputs();if(state==='play')pause()});
 window.addEventListener('pagehide',clearInputs);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInputs();if(state==='play')pause();}});
@@ -615,5 +612,5 @@ function render(dt){if(state==='replay'){let f=replayFrame();if(f){let old={me,c
   ({me,cpu,keepers,ball,owner}=f);renderScene(dt);({me,cpu,keepers,ball,owner}=old);return;}}
  renderScene(dt);}
 positions();updateHUD();let last=0;
-function frame(ms){let elapsed=last?Math.max(0,(ms-last)/1000):0;last=ms;expireMovementKeys(ms);tick(Math.min(.04,elapsed));render(Math.min(.1,elapsed));requestAnimationFrame(frame)}requestAnimationFrame(frame);
+function frame(ms){let elapsed=last?Math.max(0,(ms-last)/1000):0;last=ms;tick(Math.min(.04,elapsed));render(Math.min(.1,elapsed));requestAnimationFrame(frame)}requestAnimationFrame(frame);
 </script></body></html>
