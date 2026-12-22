@@ -342,19 +342,19 @@ function keeperAI(dt){for(let i=0;i<2;i++){let k=keepers[i],sign=i===0?-1:1,gz=s
  let vz=owner>=0?(owner===0?me.dir[2]:cpu.dir[2])*5.5:ball.v[2];
  let vx=owner>=0?(owner===0?me.dir[0]:cpu.dir[0])*5.5:ball.v[0];
  let approaching=vz*sign>1&&bp[2]*sign>FZ-17;
- if(approaching&&!k.wasApproaching){k.reaction=.24;k.miss=Math.random()<.22;}
+ if(approaching&&!k.wasApproaching){k.reaction=.18;k.miss=Math.random()<.16;}
  if(!approaching){k.reaction=0;k.miss=false;}
  k.wasApproaching=approaching;k.reaction=Math.max(0,(k.reaction||0)-dt);
  let t=approaching?clamp((gz-bp[2])/vz,0,2):0;
  let predicted=clamp(bp[0]+(approaching?vx*t:0),-GW+.45,GW-.45);
- if(approaching&&!k.miss&&k.reaction<=0&&t<.48&&k.cd<=0&&Math.abs(predicted-k.p[0])>.6){
-  k.dive=.66;k.cd=1.8;k.dx=clamp((predicted-k.p[0])/.4,-7,7);k.dy=clamp(bp[1]+(owner<0?ball.v[1]*t-6.5*t*t:0),.3,2.2);
+ if(approaching&&!k.miss&&k.reaction<=0&&t<.52&&k.cd<=0&&Math.abs(predicted-k.p[0])>.6){
+  k.dive=.66;k.cd=1.8;k.dx=clamp((predicted-k.p[0])/.4,-8,8);k.dy=clamp(bp[1]+(owner<0?ball.v[1]*t-6.5*t*t:0),.3,2.2);
  }
  if(k.dive>0){k.p[0]=clamp(k.p[0]+k.dx*dt,-GW+.1,GW-.1);k.roll=-Math.sign(k.dx*k.dir[2])*Math.sin(k.dive/.66*Math.PI)*1.28;}
- else{k.roll*=Math.exp(-9*dt);let track=approaching&&!k.miss?predicted:clamp(bp[0]*.32,-GW+.7,GW-.7);let speed=k.reaction>0?0:2.5;k.p[0]+=clamp(track-k.p[0],-speed*dt,speed*dt);}
+ else{k.roll*=Math.exp(-9*dt);let track=approaching&&!k.miss?predicted:clamp(bp[0]*.32,-GW+.7,GW-.7);let speed=k.reaction>0?0:3.0;k.p[0]+=clamp(track-k.p[0],-speed*dt,speed*dt);}
  k.p[2]=gz;k.dir=[0,0,-sign];
  // The keeper's reach increases during a dive.
- let reach=k.dive>0?1.13: .72,high=k.dive>0?2.24:2.03;
+ let reach=k.dive>0?1.2: .77,high=k.dive>0?2.24:2.03;
  if(k.miss)continue;
  if(k.cd>1.05&&k.saved)continue;
  if(Math.abs(bp[2]-gz)<.78&&Math.abs(bp[0]-k.p[0])<reach&&bp[1]<high&&bp[1]>.05){
