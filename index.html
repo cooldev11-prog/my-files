@@ -405,28 +405,58 @@ function tick(dt){clock+=dt;
  if(Math.abs(ball.p[2])>=FZ){if(Math.abs(ball.p[0])<GW-.16&&ball.p[1]<GH){celebrate(ball.p[2]>0?0:1)}else{ball.p[2]=clamp(ball.p[2],-FZ+.05,FZ-.05);ball.v[2]*=-.72;if(owner>=0){owner=-1;lock=.25}}}
  updateHUD();
 }
+const hairCaps=new Map();
+function hairCap(style){
+ if(hairCaps.has(style))return hairCaps.get(style);
+ let v=[],N=48,M=14,pow=x=>Math.sign(x)*Math.pow(Math.abs(x),.58);
+ function point(i,j){
+  let b=j*2*Math.PI/N,front=Math.sin(b),fade=[1,6,7,8,31].includes(style);
+  let bottom=fade?.28+.30*Math.max(0,front)-.10*Math.max(0,-front):.04+.44*Math.max(0,front)-.42*Math.max(0,-front);
+  if(style===10||style===11)bottom-=.16*Math.max(0,front);
+  let a0=Math.asin(Math.sign(bottom)*Math.pow(Math.abs(bottom),1/.58));
+  let a=a0+(Math.PI/2-a0)*i/M;
+  let p=[pow(Math.cos(a))*pow(Math.cos(b)),pow(Math.sin(a)),pow(Math.cos(a))*pow(Math.sin(b))];
+  let n=norm(p.map(x=>Math.sign(x)*Math.pow(Math.abs(x),2/.58-1)));
+  return [p,n];
+ }
+ for(let i=0;i<M;i++)for(let j=0;j<N;j++){
+  let a=point(i,j),b=point(i+1,j),c=point(i+1,j+1),d=point(i,j+1);
+  for(let [p,n] of [a,b,c,a,c,d])v.push(...p,...n);
+ }
+ let result=mesh(v);hairCaps.set(style,result);return result;
+}
 function drawHair(style,shape){
  if(!style)return;
- let name=hairstyles[style]||'',hair=[.105,.075,.055],highlight=[.19,.13,.09];
- let sphereHair=(x,y,z,a,b,c,col=hair)=>shape(sphere,x,y,z,[a,b,c],col);
- let short=[1,2,3,7,8,27,30,31,32].includes(style);
- sphereHair(0,short?2.25:2.27,-.015,.355,short?.14:.19,.315);
+ let hair=[.105,.075,.055],highlight=[.19,.13,.09];
+ let blob=(x,y,z,a,b,c,col=hair)=>shape(sphere,x,y,z,[a,b,c],col);
+ let crest=[24,25,26].includes(style);
+ if(!crest)shape(hairCap(style),0,2.02,0,[.381,.366,.341],hair);
  if([12,13,14,15,16,17,18,19,20,21,29].includes(style)){
-  let count=style===14||style===15?24:14;
-  for(let i=0;i<count;i++){let a=i*2.39996,y=1-2*(i+.5)/count,r=Math.sqrt(1-y*y);
-   sphereHair(Math.cos(a)*r*.32,2.25+y*.17,Math.sin(a)*r*.28-.035,.105,.105,.105,i%4===0?highlight:hair);}
+  let afro=style===14||style===15,count=afro?36:18;
+  for(let i=0;i<count;i++){
+   let a=i*2.39996,y=1-(i+.5)/count*.95,r=Math.sqrt(1-y*y);
+   let sx=Math.cos(a)*r,sz=Math.sin(a)*r;
+   if(sz>.4&&y<.56)continue;
+   let spread=afro?.42:.36,sz0=afro?.37:.32;
+   blob(sx*spread,2.02+y*(afro?.46:.37)+(style===15?.07:0),sz*sz0,
+    afro?.13:.09,afro?.13:.09,afro?.13:.09,i%5===0?highlight:hair);
+  }
  }
  if([13,19,21,28,29].includes(style))for(let i=0;i<7;i++){
-  let a=(i/6)*Math.PI; sphereHair(Math.cos(a)*.29,2.03,-Math.sin(a)*.26-.08,.095,.25,.095);}
+  let a=i*Math.PI/6;blob(Math.cos(a)*.35,1.98,-Math.sin(a)*.34-.055,.095,.27,.095);
+ }
  if([20,21,16,18].includes(style))for(let i=-2;i<=2;i++){
-  sphereHair(i*.115,2.33,0,.045,.10,.28,highlight);}
- if(style===22||style===23){sphereHair(0,2.15,-.33,.19,.18,.17);
-  sphereHair(0,style===23?2.23:1.96,-.42,style===23?.19:.13,style===23?.19:.27,.15);}
- if([24,25,26].includes(style))for(let i=0;i<5;i++){
-  sphereHair(0,2.37+Math.sin(i/4*Math.PI)*.08,.22-i*.11,.09,style===26?.19:.14,.09);}
- if([4,5,6,9,10,11,32].includes(style)){
-  sphereHair(style===4||style===11?-.12:0,2.34,.16,.24,.13,.17,highlight);
-  if(style===10||style===11)for(let i=-1;i<=1;i+=2)sphereHair(i*.22,2.13,.23,.10,.19,.09);}
+  blob(i*.115,2.37+(.02*(2-Math.abs(i))),0,.045,.065,.29,highlight);
+ }
+ if(style===22||style===23){blob(0,2.18,-.36,.17,.17,.16);
+  blob(0,style===23?2.28:1.94,-.46,style===23?.19:.13,style===23?.19:.27,.15);}
+ if(crest)for(let i=0;i<6;i++){
+  blob(0,2.39+Math.sin(i/5*Math.PI)*.08,.26-i*.105,.095,style===26?.20:.14,.09);
+ }
+ if([4,5,6,9,10,11,32,30].includes(style)){
+  blob(style===4||style===11?-.12:0,2.39,.16,.23,.12,.17,highlight);
+  if(style===10||style===11)for(let i=-1;i<=1;i+=2)blob(i*.27,2.20,.30,.095,.18,.085);
+ }
 }
 function drawKitNumber(number,col,shape){
  let segments=['abcdef','bc','abged','abgcd','fgbc','afgcd','afgecd','abc','abcdefg','abfgcd'];
